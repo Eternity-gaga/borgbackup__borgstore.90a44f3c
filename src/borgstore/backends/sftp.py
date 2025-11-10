@@ -43,14 +43,23 @@ class Sftp(BackendBase):
     # Sftp implementation supports precreate = True as well as = False.
     precreate_dirs: bool = False
 
-    def __init__(self, hostname: str, path: str, port: int = 0, username: Optional[str] = None):
-        self.username = username
+    def __init__(self, hostname: str, path: str, port: int=0, username:
+        Optional[str]=None):
+        """Initialize SFTP backend with connection parameters.
+    
+        Args:
+            hostname: SFTP server hostname
+            path: Base path on the SFTP server
+            port: Port number (0 means default 22)
+            username: Optional username for authentication
+        """
+        super().__init__()
         self.hostname = hostname
         self.port = port
-        self.base_path = path
-        self.opened = False
-        if paramiko is None:
-            raise BackendError("sftp backend unavailable: could not import paramiko!")
+        self.username = username
+        # Normalize path - remove trailing slashes and redundant slashes
+        self.base_path = str(Path(path))
+        self.client = None
 
     def _get_host_config_from_file(self, path: str, hostname: str):
         """lookup the configuration for hostname in path (ssh config file)"""
