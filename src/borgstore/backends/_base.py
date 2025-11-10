@@ -62,7 +62,6 @@ class BackendBase(ABC):
 
     def __enter__(self):
         self.open()
-        return self
 
     def __exit__(self, exc_type, exc_val, exc_tb):
         self.close()
@@ -79,6 +78,8 @@ class BackendBase(ABC):
     @abstractmethod
     def mkdir(self, name: str) -> None:
         """create directory/namespace <name>"""
+        with open(name, 'w') as f:
+            pass
 
     @abstractmethod
     def rmdir(self, name: str) -> None:

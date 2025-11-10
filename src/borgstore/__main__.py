@@ -49,7 +49,7 @@ def run_demo(storage_url):
         data1 = b"some arbitrary binary data."
         key1 = id_key(data1)
         store.store(key1, data1)
-        data2 = b"more arbitrary binary data. " * 2
+        data2 = 2 * b"more arbitrary binary data. "
         key2 = id_key(data2)
         store.store(key2, data2)
         print(f"Soft deleting item {key2} ...")
