@@ -39,11 +39,10 @@ class PosixFS(BackendBase):
     precreate_dirs: bool = False
 
     def __init__(self, path, *, do_fsync=False):
+        """TODO: Implement this function"""
         self.base_path = Path(path)
-        if not self.base_path.is_absolute():
-            raise BackendError("path must be an absolute path")
+        self.do_fsync = do_fsync
         self.opened = False
-        self.do_fsync = do_fsync  # False = 26x faster, see #10
 
     def create(self):
         if self.opened:
