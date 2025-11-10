@@ -83,6 +83,7 @@ class BackendBase(ABC):
     @abstractmethod
     def rmdir(self, name: str) -> None:
         """remove directory/namespace <name>"""
+        pass
 
     @abstractmethod
     def info(self, name) -> ItemInfo:
