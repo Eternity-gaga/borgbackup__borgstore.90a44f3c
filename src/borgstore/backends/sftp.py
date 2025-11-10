@@ -247,6 +247,7 @@ class Sftp(BackendBase):
             raise
 
     def delete(self, name):
+        """TODO: Implement this function"""
         if not self.opened:
             raise BackendMustBeOpen()
         validate_name(name)
