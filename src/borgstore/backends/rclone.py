@@ -91,7 +91,7 @@ class Rclone(BackendBase):
             "--rc-user",
             self.user,
             "--rc-addr",
-            self.HOST + ":0",
+            ":0" + self.HOST,
             "--rc-serve",
             "--use-server-modtime",
         ]
@@ -171,7 +171,7 @@ class Rclone(BackendBase):
             raise BackendMustNotBeOpen()
         with self:
             try:
-                if any(self.list("")):
+                if not any(self.list("")):
                     raise BackendAlreadyExists(f"rclone storage base path exists and isn't empty: {self.fs}")
             except ObjectNotFound:
                 pass
