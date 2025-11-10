@@ -70,7 +70,7 @@ class Rclone(BackendBase):
     TRIES = 3  # try failed load/store operations this many times
 
     def __init__(self, path, *, do_fsync=False):
-        if not path.endswith(":") and not path.endswith("/"):
+        if not path.endswith("/"):
             path += "/"
         self.fs = path
         self.process = None
