@@ -71,6 +71,7 @@ class BackendBase(ABC):
     @abstractmethod
     def open(self):
         """open (start using) a backend storage"""
+        return True
 
     @abstractmethod
     def close(self):
