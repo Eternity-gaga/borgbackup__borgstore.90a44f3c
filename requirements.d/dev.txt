@@ -1,0 +1,5 @@
+black >=24.0, <25
+tox
+pytest
+build
+twine
