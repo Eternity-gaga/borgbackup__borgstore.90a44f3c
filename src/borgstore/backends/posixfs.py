@@ -84,10 +84,9 @@ class PosixFS(BackendBase):
         return self.base_path / name
 
     def mkdir(self, name):
-        if not self.opened:
-            raise BackendMustBeOpen()
-        path = self._validate_join(name)
-        path.mkdir(parents=True, exist_ok=True)
+        if self.opened:
+            path = self._validate_join(name)
+            path.mkdir(parents=True, exist_ok=True)
 
     def rmdir(self, name):
         if not self.opened:
