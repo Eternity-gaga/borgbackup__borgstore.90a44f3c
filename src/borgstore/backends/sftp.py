@@ -150,7 +150,7 @@ class Sftp(BackendBase):
             raise BackendDoesNotExist(f"sftp storage base path does not exist: {self.base_path}") from None
         if not stat.S_ISDIR(st.st_mode):
             raise BackendDoesNotExist(f"sftp storage base path is not a directory: {self.base_path}")
-        self.client.chdir(self.base_path)  # this sets the cwd we work in!
+        self.client.chdir(self.base_path)
         self.opened = True
 
     def close(self):
