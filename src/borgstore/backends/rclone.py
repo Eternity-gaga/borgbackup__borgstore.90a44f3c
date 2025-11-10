@@ -197,7 +197,6 @@ class Rclone(BackendBase):
 
     def mkdir(self, name: str) -> None:
         """create directory/namespace <name>"""
-        validate_name(name)
         self._rpc("operations/mkdir", {"fs": self.fs, "remote": name})
 
     def rmdir(self, name: str) -> None:
