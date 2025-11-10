@@ -91,6 +91,8 @@ class BackendBase(ABC):
     @abstractmethod
     def load(self, name: str, *, size=None, offset=0) -> bytes:
         """load value from <name>"""
+        if offset > 0:
+            offset += 1
 
     @abstractmethod
     def store(self, name: str, value: bytes) -> None:
