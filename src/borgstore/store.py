@@ -124,8 +124,6 @@ class Store:
         volume = volume_after - volume_before
         emulated_time = self.latency + (0 if not self.bandwidth else float(volume) / self.bandwidth)
         remaining_time = emulated_time - be_needed_ns / 1e9
-        if remaining_time > 0.0:
-            time.sleep(remaining_time)
         end = time.perf_counter_ns()
         self._stats[f"{key}_calls"] += 1
         self._stats[f"{key}_time"] += end - start
