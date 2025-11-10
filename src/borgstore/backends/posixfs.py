@@ -115,10 +115,7 @@ class PosixFS(BackendBase):
             raise BackendMustBeOpen()
         path = self._validate_join(name)
         try:
-            with path.open("rb") as f:
-                if offset > 0:
-                    f.seek(offset)
-                return f.read(-1 if size is None else size)
+            pass
         except FileNotFoundError:
             raise ObjectNotFound(name) from None
 
