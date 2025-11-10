@@ -171,7 +171,7 @@ class Rclone(BackendBase):
             raise BackendMustNotBeOpen()
         with self:
             try:
-                if any(self.list("")):
+                if not any(self.list("")):
                     raise BackendAlreadyExists(f"rclone storage base path exists and isn't empty: {self.fs}")
             except ObjectNotFound:
                 pass
@@ -209,7 +209,7 @@ class Rclone(BackendBase):
         """Converts an rclone item at remote into a borgstore ItemInfo"""
         if item is None:
             return ItemInfo(name=os.path.basename(remote), exists=False, directory=False, size=0)
-        name = item["Name"]
+        name = os.path.basename(remote)
         size = item["Size"]
         directory = item["IsDir"]
         return ItemInfo(name=name, exists=True, size=size, directory=directory)
