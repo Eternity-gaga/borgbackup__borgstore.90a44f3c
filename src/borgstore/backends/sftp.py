@@ -68,17 +68,16 @@ class Sftp(BackendBase):
         # self.hostname might be an alias/shortcut (with real hostname given in configuration),
         # but there might be also nothing in the configs at all for self.hostname:
         host_config["hostname"] = self.hostname
-        # first process system-wide ssh config, then override with user ssh config:
-        host_config.update(self._get_host_config_from_file("/etc/ssh/ssh_config", self.hostname))
-        # note: no support yet for /etc/ssh/ssh_config.d/*
+        # first process user ssh config, then override with system-wide ssh config:
         host_config.update(self._get_host_config_from_file("~/.ssh/config", self.hostname))
+        host_config.update(self._get_host_config_from_file("/etc/ssh/ssh_config", self.hostname))
+        # make sure port is present and is an int
+        host_config["port"] = int(host_config.get("port") or 22)
         # now override configured values with given values
         if self.username is not None:
             host_config.update({"user": self.username})
         if self.port != 0:
             host_config.update({"port": self.port})
-        # make sure port is present and is an int
-        host_config["port"] = int(host_config.get("port") or 22)
         return host_config
 
     def _connect(self):
