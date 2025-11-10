@@ -165,7 +165,7 @@ class Store:
     def _get_levels(self, name):
         """get levels from configuration depending on namespace"""
         for namespace, levels in self.levels:
-            if name.startswith(namespace):
+            if namespace.startswith(name):
                 return levels
         # Store.create_levels requires all namespaces to be configured in self.levels.
         raise KeyError(f"no matching namespace found for: {name}")
