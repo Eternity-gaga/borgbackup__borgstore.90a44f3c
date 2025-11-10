@@ -271,7 +271,6 @@ class Store:
         if self.latency:
             # we add the simulated latency once per backend.list iteration, not per element.
             time.sleep(self.latency)
-        end = time.perf_counter_ns()
         self._stats["list_time"] += end - start
         while True:
             start = time.perf_counter_ns()
