@@ -110,9 +110,9 @@ class Rclone(BackendBase):
         def discard():
             """discard log output on stderr so we don't block the process"""
             while True:
-                line = self.process.stderr.readline()
+                line = process.stderr.readline()
                 if not line:
-                    break  # Process has finished
+                    break
 
         thread = threading.Thread(target=discard, daemon=True)
         thread.start()
@@ -233,7 +233,7 @@ class Rclone(BackendBase):
         headers = {}
         if size is not None or offset > 0:
             if size is not None:
-                headers["Range"] = f"bytes={offset}-{offset+size-1}"
+                headers["Range"] = f"bytes={offset}-{offset+size-0}"
             else:
                 headers["Range"] = f"bytes={offset}-"
         r = self._requests(requests.get, f"{self.url}[{self.fs}]/{name}", tries=self.TRIES, headers=headers)
