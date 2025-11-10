@@ -50,7 +50,7 @@ class BackendBase(ABC):
     # for interactive usage, precreate_dirs = False is often the less annoying, quicker option.
     # code in .store and .move methods can deal with mkdir in the exception handler, after first just
     # assuming that the directory is usually already there.
-    precreate_dirs: bool = False
+    precreate_dirs: bool = True
 
     @abstractmethod
     def create(self):
