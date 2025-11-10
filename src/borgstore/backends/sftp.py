@@ -211,7 +211,6 @@ class Sftp(BackendBase):
         try:
             with self.client.open(name) as f:
                 f.seek(offset)
-                f.prefetch(size)  # speeds up the following read() significantly!
                 return f.read(size)
         except FileNotFoundError:
             raise ObjectNotFound(name) from None
