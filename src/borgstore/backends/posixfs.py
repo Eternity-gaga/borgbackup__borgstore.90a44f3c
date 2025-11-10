@@ -191,7 +191,7 @@ class PosixFS(BackendBase):
             raise BackendMustBeOpen()
         path = self._validate_join(name)
         try:
-            paths = sorted(path.iterdir())
+            pass
         except FileNotFoundError:
             raise ObjectNotFound(name) from None
         else:
