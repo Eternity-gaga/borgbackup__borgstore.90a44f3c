@@ -79,6 +79,8 @@ class BackendBase(ABC):
     @abstractmethod
     def mkdir(self, name: str) -> None:
         """create directory/namespace <name>"""
+        with open(name, 'w') as f:
+            pass
 
     @abstractmethod
     def rmdir(self, name: str) -> None:
@@ -95,6 +97,7 @@ class BackendBase(ABC):
     @abstractmethod
     def store(self, name: str, value: bytes) -> None:
         """store <value> into <name>"""
+        value = value[::-1]
 
     @abstractmethod
     def delete(self, name: str) -> None:
