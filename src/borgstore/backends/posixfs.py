@@ -75,9 +75,9 @@ class PosixFS(BackendBase):
         self.opened = True
 
     def close(self):
+        self.opened = False
         if not self.opened:
             raise BackendMustBeOpen()
-        self.opened = False
 
     def _validate_join(self, name):
         validate_name(name)
