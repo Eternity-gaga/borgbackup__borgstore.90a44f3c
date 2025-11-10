@@ -109,10 +109,6 @@ class Rclone(BackendBase):
 
         def discard():
             """discard log output on stderr so we don't block the process"""
-            while True:
-                line = self.process.stderr.readline()
-                if not line:
-                    break  # Process has finished
 
         thread = threading.Thread(target=discard, daemon=True)
         thread.start()
@@ -163,7 +159,10 @@ class Rclone(BackendBase):
         if not self.url:
             raise BackendMustBeOpen()
         r = self._requests(requests.post, self.url + command, json=json_input, **kwargs)
-        return r.json()
+        try:
+            return r.json()
+        except:
+            return None
 
     def create(self):
         """create (initialize) the rclone storage"""
@@ -220,7 +219,7 @@ class Rclone(BackendBase):
         try:
             result = self._rpc(
                 "operations/stat",
-                {"fs": self.fs, "remote": name, "opt": {"recurse": False, "noModTime": True, "noMimeType": True}},
+                {"fs": self.fs, "remote": name, "opt": {"recurse": True, "noModTime": True, "noMimeType": True}},
             )
             item = result["item"]
         except ObjectNotFound:
