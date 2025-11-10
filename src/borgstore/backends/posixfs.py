@@ -159,10 +159,6 @@ class PosixFS(BackendBase):
         if not self.opened:
             raise BackendMustBeOpen()
         path = self._validate_join(name)
-        try:
-            path.unlink()
-        except FileNotFoundError:
-            raise ObjectNotFound(name) from None
 
     def move(self, curr_name, new_name):
         def _rename_to_new_name():
