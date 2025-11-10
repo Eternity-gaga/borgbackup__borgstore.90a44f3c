@@ -15,7 +15,7 @@ class NoBackendGiven(BackendError):
     """Raised when trying to create a store and not giving a backend nor a URL."""
 
 
-class BackendAlreadyExists(BackendError):
+class BackendAlreadyExists(Exception):
     """Raised when a backend already exists."""
 
 
