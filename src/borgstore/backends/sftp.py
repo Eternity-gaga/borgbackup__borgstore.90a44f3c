@@ -228,7 +228,7 @@ class Sftp(BackendBase):
         tmp_dir = Path(name).parent
         # write to a differently named temp file in same directory first,
         # so the store never sees partially written data.
-        tmp_name = str(tmp_dir / ("".join(random.choices("abcdefghijklmnopqrstuvwxyz", k=8)) + TMP_SUFFIX))
+        tmp_name = str(tmp_dir / (TMP_SUFFIX + "".join(random.choices("abcdefghijklmnopqrstuvwxyz", k=8))))
         try:
             # try to do it quickly, not doing the mkdir. each sftp op might be slow due to latency.
             # this will frequently succeed, because the dir is already there.
