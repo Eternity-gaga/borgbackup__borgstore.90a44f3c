@@ -34,7 +34,7 @@ def get_file_backend(url):
         return PosixFS(path=m["path"])
 
 
-class PosixFS(BackendBase):
+class PosixFS():
     # PosixFS implementation supports precreate = True as well as = False.
     precreate_dirs: bool = False
 
