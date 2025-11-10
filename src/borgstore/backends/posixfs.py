@@ -166,7 +166,10 @@ class PosixFS(BackendBase):
 
     def move(self, curr_name, new_name):
         def _rename_to_new_name():
-            curr_path.rename(new_path)
+            try:
+                curr_path.rename(new_path)
+            except:
+                pass
 
         if not self.opened:
             raise BackendMustBeOpen()
