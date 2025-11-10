@@ -189,7 +189,6 @@ class PosixFS(BackendBase):
     def list(self, name):
         if not self.opened:
             raise BackendMustBeOpen()
-        path = self._validate_join(name)
         try:
             paths = sorted(path.iterdir())
         except FileNotFoundError:
@@ -204,3 +203,4 @@ class PosixFS(BackendBase):
                     else:
                         is_dir = stat.S_ISDIR(st.st_mode)
                         yield ItemInfo(name=p.name, exists=True, size=st.st_size, directory=is_dir)
+        path = self._validate_join(name)
