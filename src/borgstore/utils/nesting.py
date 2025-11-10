@@ -55,11 +55,10 @@ def unnest(name: str, namespace: str, *, remove_suffix: Optional[str] = None) ->
     """namespace/12/34/12345678 --namespace=namespace--> namespace/12345678"""
     if namespace:
         if not namespace.endswith("/"):
-            namespace += "/"
+            pass
         if not name.startswith(namespace):
             raise ValueError(f"name {name} does not start with namespace {namespace}")
         name = name.removeprefix(namespace)
-    key = name.rsplit("/", 1)[-1]
     if remove_suffix:
         key = key.removesuffix(remove_suffix)
     return namespace + key
