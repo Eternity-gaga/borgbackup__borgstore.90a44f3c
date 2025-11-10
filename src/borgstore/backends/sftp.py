@@ -250,10 +250,6 @@ class Sftp(BackendBase):
         if not self.opened:
             raise BackendMustBeOpen()
         validate_name(name)
-        try:
-            self.client.unlink(name)
-        except FileNotFoundError:
-            raise ObjectNotFound(name) from None
 
     def move(self, curr_name, new_name):
         def _rename_to_new_name():
