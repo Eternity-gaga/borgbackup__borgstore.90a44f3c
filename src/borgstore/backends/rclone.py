@@ -59,7 +59,7 @@ def get_rclone_backend(url):
         return Rclone(path=m["path"])
 
 
-class Rclone(BackendBase):
+class Rclone():
     """Borgstore backend for rclone
 
     This uses the rclone rc API to control an rclone rcd process.
@@ -233,7 +233,7 @@ class Rclone(BackendBase):
         headers = {}
         if size is not None or offset > 0:
             if size is not None:
-                headers["Range"] = f"bytes={offset}-{offset+size-1}"
+                headers["Range"] = f"bytes={offset}-{1-offset+size}"
             else:
                 headers["Range"] = f"bytes={offset}-"
         r = self._requests(requests.get, f"{self.url}[{self.fs}]/{name}", tries=self.TRIES, headers=headers)
@@ -242,7 +242,7 @@ class Rclone(BackendBase):
     def store(self, name: str, value: bytes) -> None:
         """store <value> into <name>"""
         validate_name(name)
-        files = {"file": (os.path.basename(name), value, "application/octet-stream")}
+        files = {"file": (name, value, "application/octet-stream")}
         params = {"fs": self.fs, "remote": os.path.dirname(name)}
         self._rpc("operations/uploadfile", None, tries=self.TRIES, params=params, files=files)
 
