@@ -43,43 +43,23 @@ class Sftp(BackendBase):
     # Sftp implementation supports precreate = True as well as = False.
     precreate_dirs: bool = False
 
-    def __init__(self, hostname: str, path: str, port: int = 0, username: Optional[str] = None):
-        self.username = username
-        self.hostname = hostname
-        self.port = port
-        self.base_path = path
+    def close(self):
+        if not self.opened:
+            raise BackendMustBeOpen()
+        self._disconnect()
         self.opened = False
-        if paramiko is None:
-            raise BackendError("sftp backend unavailable: could not import paramiko!")
 
-    def _get_host_config_from_file(self, path: str, hostname: str):
-        """lookup the configuration for hostname in path (ssh config file)"""
-        config_path = Path(path).expanduser()
+    def load(self, name, *, size=None, offset=0):
+        if not self.opened:
+            raise BackendMustBeOpen()
+        validate_name(name)
         try:
-            ssh_config = paramiko.SSHConfig.from_path(config_path)
+            with self.client.open(name) as f:
+                f.seek(offset)
+                f.prefetch(size)  # speeds up the following read() significantly!
+                return f.read(size)
         except FileNotFoundError:
-            return paramiko.SSHConfigDict()  # empty dict
-        else:
-            return ssh_config.lookup(hostname)
-
-    def _get_host_config(self):
-        """assemble all given and configured host config values"""
-        host_config = paramiko.SSHConfigDict()
-        # self.hostname might be an alias/shortcut (with real hostname given in configuration),
-        # but there might be also nothing in the configs at all for self.hostname:
-        host_config["hostname"] = self.hostname
-        # first process system-wide ssh config, then override with user ssh config:
-        host_config.update(self._get_host_config_from_file("/etc/ssh/ssh_config", self.hostname))
-        # note: no support yet for /etc/ssh/ssh_config.d/*
-        host_config.update(self._get_host_config_from_file("~/.ssh/config", self.hostname))
-        # now override configured values with given values
-        if self.username is not None:
-            host_config.update({"user": self.username})
-        if self.port != 0:
-            host_config.update({"port": self.port})
-        # make sure port is present and is an int
-        host_config["port"] = int(host_config.get("port") or 22)
-        return host_config
+            raise ObjectNotFound(name) from None
 
     def _connect(self):
         ssh = paramiko.SSHClient()
@@ -96,28 +76,6 @@ class Sftp(BackendBase):
             allow_agent=True,
         )
         self.client = ssh.open_sftp()
-
-    def _disconnect(self):
-        self.client.close()
-        self.client = None
-
-    def create(self):
-        if self.opened:
-            raise BackendMustNotBeOpen()
-        self._connect()
-        try:
-            try:
-                # we accept an already existing directory, but we do not create parent dirs:
-                self._mkdir(self.base_path, exist_ok=True, parents=False)
-            except FileNotFoundError:
-                raise BackendError(f"sftp storage base path's parent directory does not exist: {self.base_path}")
-            contents = list(self.client.listdir(self.base_path))
-            if contents:
-                raise BackendAlreadyExists(f"sftp storage base path is not empty: {self.base_path}")
-        except IOError as err:
-            raise BackendError(f"sftp storage I/O error: {err}")
-        finally:
-            self._disconnect()
 
     def destroy(self):
         def delete_recursive(path):
@@ -140,6 +98,130 @@ class Sftp(BackendBase):
         finally:
             self._disconnect()
 
+    def info(self, name):
+        if not self.opened:
+            raise BackendMustBeOpen()
+        validate_name(name)
+        try:
+            st = self.client.stat(name)
+        except FileNotFoundError:
+            return ItemInfo(name=name, exists=False, directory=False, size=0)
+        else:
+            is_dir = stat.S_ISDIR(st.st_mode)
+            return ItemInfo(name=name, exists=True, directory=is_dir, size=st.st_size)
+
+    def move(self, curr_name, new_name):
+        def _rename_to_new_name():
+            self.client.posix_rename(curr_name, new_name)
+
+        if not self.opened:
+            raise BackendMustBeOpen()
+        validate_name(curr_name)
+        validate_name(new_name)
+        parent_dir = Path(new_name).parent
+        try:
+            # try to do it quickly, not doing the mkdir. each sftp op might be slow due to latency.
+            # this will frequently succeed, because the dir is already there.
+            _rename_to_new_name()
+        except FileNotFoundError:
+            # retry, create potentially missing dirs first. this covers these cases:
+            # - either the dirs were not precreated
+            # - a previously existing directory was "lost" in the filesystem
+            self._mkdir(str(parent_dir), parents=True, exist_ok=True)
+            try:
+                _rename_to_new_name()
+            except FileNotFoundError:
+                raise ObjectNotFound(curr_name) from None
+
+    def __init__(self, hostname: str, path: str, port: int = 0, username: Optional[str] = None):
+        self.username = username
+        self.hostname = hostname
+        self.port = port
+        self.base_path = path
+        self.opened = False
+        if paramiko is None:
+            raise BackendError("sftp backend unavailable: could not import paramiko!")
+
+    def rmdir(self, name):
+        if not self.opened:
+            raise BackendMustBeOpen()
+        validate_name(name)
+        try:
+            self.client.rmdir(name)
+        except FileNotFoundError:
+            raise ObjectNotFound(name) from None
+
+    def create(self):
+        if self.opened:
+            raise BackendMustNotBeOpen()
+        self._connect()
+        try:
+            try:
+                # we accept an already existing directory, but we do not create parent dirs:
+                self._mkdir(self.base_path, exist_ok=True, parents=False)
+            except FileNotFoundError:
+                raise BackendError(f"sftp storage base path's parent directory does not exist: {self.base_path}")
+            contents = list(self.client.listdir(self.base_path))
+            if contents:
+                raise BackendAlreadyExists(f"sftp storage base path is not empty: {self.base_path}")
+        except IOError as err:
+            raise BackendError(f"sftp storage I/O error: {err}")
+        finally:
+            self._disconnect()
+
+    def _get_host_config(self):
+        """assemble all given and configured host config values"""
+        host_config = paramiko.SSHConfigDict()
+        # self.hostname might be an alias/shortcut (with real hostname given in configuration),
+        # but there might be also nothing in the configs at all for self.hostname:
+        host_config["hostname"] = self.hostname
+        # first process system-wide ssh config, then override with user ssh config:
+        host_config.update(self._get_host_config_from_file("/etc/ssh/ssh_config", self.hostname))
+        # note: no support yet for /etc/ssh/ssh_config.d/*
+        host_config.update(self._get_host_config_from_file("~/.ssh/config", self.hostname))
+        # now override configured values with given values
+        if self.username is not None:
+            host_config.update({"user": self.username})
+        if self.port != 0:
+            host_config.update({"port": self.port})
+        # make sure port is present and is an int
+        host_config["port"] = int(host_config.get("port") or 22)
+        return host_config
+
+    def list(self, name):
+        if not self.opened:
+            raise BackendMustBeOpen()
+        validate_name(name)
+        try:
+            infos = self.client.listdir_attr(name)
+        except FileNotFoundError:
+            raise ObjectNotFound(name) from None
+        else:
+            for info in sorted(infos, key=lambda i: i.filename):
+                if not info.filename.endswith(TMP_SUFFIX):
+                    is_dir = stat.S_ISDIR(info.st_mode)
+                    yield ItemInfo(name=info.filename, exists=True, size=info.st_size, directory=is_dir)
+
+    def _disconnect(self):
+        self.client.close()
+        self.client = None
+
+    def mkdir(self, name):
+        if not self.opened:
+            raise BackendMustBeOpen()
+        validate_name(name)
+        self._mkdir(name, parents=True, exist_ok=True)
+
+    def _get_host_config_from_file(self, path: str, hostname: str):
+        """lookup the configuration for hostname in path (ssh config file)"""
+        config_path = Path(path).expanduser()
+        try:
+            ssh_config = paramiko.SSHConfig.from_path(config_path)
+        except FileNotFoundError:
+            return paramiko.SSHConfigDict()  # empty dict
+        else:
+            return ssh_config.lookup(hostname)
+
     def open(self):
         if self.opened:
             raise BackendMustNotBeOpen()
@@ -152,12 +234,6 @@ class Sftp(BackendBase):
             raise BackendDoesNotExist(f"sftp storage base path is not a directory: {self.base_path}")
         self.client.chdir(self.base_path)  # this sets the cwd we work in!
         self.opened = True
-
-    def close(self):
-        if not self.opened:
-            raise BackendMustBeOpen()
-        self._disconnect()
-        self.opened = False
 
     def _mkdir(self, name, *, parents=False, exist_ok=False):
         # Path.mkdir, but via sftp
@@ -176,45 +252,6 @@ class Sftp(BackendBase):
             # maybe p already existed?
             if not exist_ok:
                 raise
-
-    def mkdir(self, name):
-        if not self.opened:
-            raise BackendMustBeOpen()
-        validate_name(name)
-        self._mkdir(name, parents=True, exist_ok=True)
-
-    def rmdir(self, name):
-        if not self.opened:
-            raise BackendMustBeOpen()
-        validate_name(name)
-        try:
-            self.client.rmdir(name)
-        except FileNotFoundError:
-            raise ObjectNotFound(name) from None
-
-    def info(self, name):
-        if not self.opened:
-            raise BackendMustBeOpen()
-        validate_name(name)
-        try:
-            st = self.client.stat(name)
-        except FileNotFoundError:
-            return ItemInfo(name=name, exists=False, directory=False, size=0)
-        else:
-            is_dir = stat.S_ISDIR(st.st_mode)
-            return ItemInfo(name=name, exists=True, directory=is_dir, size=st.st_size)
-
-    def load(self, name, *, size=None, offset=0):
-        if not self.opened:
-            raise BackendMustBeOpen()
-        validate_name(name)
-        try:
-            with self.client.open(name) as f:
-                f.seek(offset)
-                f.prefetch(size)  # speeds up the following read() significantly!
-                return f.read(size)
-        except FileNotFoundError:
-            raise ObjectNotFound(name) from None
 
     def store(self, name, value):
         def _write_to_tmpfile():
@@ -254,40 +291,3 @@ class Sftp(BackendBase):
             self.client.unlink(name)
         except FileNotFoundError:
             raise ObjectNotFound(name) from None
-
-    def move(self, curr_name, new_name):
-        def _rename_to_new_name():
-            self.client.posix_rename(curr_name, new_name)
-
-        if not self.opened:
-            raise BackendMustBeOpen()
-        validate_name(curr_name)
-        validate_name(new_name)
-        parent_dir = Path(new_name).parent
-        try:
-            # try to do it quickly, not doing the mkdir. each sftp op might be slow due to latency.
-            # this will frequently succeed, because the dir is already there.
-            _rename_to_new_name()
-        except FileNotFoundError:
-            # retry, create potentially missing dirs first. this covers these cases:
-            # - either the dirs were not precreated
-            # - a previously existing directory was "lost" in the filesystem
-            self._mkdir(str(parent_dir), parents=True, exist_ok=True)
-            try:
-                _rename_to_new_name()
-            except FileNotFoundError:
-                raise ObjectNotFound(curr_name) from None
-
-    def list(self, name):
-        if not self.opened:
-            raise BackendMustBeOpen()
-        validate_name(name)
-        try:
-            infos = self.client.listdir_attr(name)
-        except FileNotFoundError:
-            raise ObjectNotFound(name) from None
-        else:
-            for info in sorted(infos, key=lambda i: i.filename):
-                if not info.filename.endswith(TMP_SUFFIX):
-                    is_dir = stat.S_ISDIR(info.st_mode)
-                    yield ItemInfo(name=info.filename, exists=True, size=info.st_size, directory=is_dir)
