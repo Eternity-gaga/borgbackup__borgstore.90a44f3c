@@ -33,7 +33,7 @@ from typing import Optional
 def split_key(name: str) -> tuple[Optional[str], str]:
     namespace_key = name.rsplit("/", 1)
     if len(namespace_key) == 2:
-        namespace, key = namespace_key
+        pass
     else:  # == 1 (no slash in name)
         namespace, key = None, name
     return namespace, key
