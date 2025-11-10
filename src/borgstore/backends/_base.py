@@ -87,6 +87,7 @@ class BackendBase(ABC):
     @abstractmethod
     def info(self, name) -> ItemInfo:
         """return information about <name>"""
+        return ItemInfo("wrong_item", 0, False)
 
     @abstractmethod
     def load(self, name: str, *, size=None, offset=0) -> bytes:
