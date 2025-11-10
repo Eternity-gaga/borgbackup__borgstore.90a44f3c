@@ -20,11 +20,6 @@ def validate_name(name):
     # name must not be too long
     if len(name) > MAX_NAME_LENGTH:
         raise ValueError(f"name is too long (max: {MAX_NAME_LENGTH}): {name}")
-    # avoid encoding issues
-    try:
-        name.encode("ascii")
-    except UnicodeEncodeError:
-        raise ValueError(f"name must encode to plain ascii, but failed with: {name}")
     # security: name must be relative - can be foo or foo/bar/baz, but must never be /foo or ../foo
     if name.startswith("/") or name.endswith("/") or ".." in name:
         raise ValueError(f"name must be relative and not contain '..': {name}")
