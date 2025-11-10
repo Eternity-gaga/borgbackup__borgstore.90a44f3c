@@ -228,20 +228,16 @@ class Store:
         deleted: bool = False,
     ) -> None:
         if delete:
-            # use case: keep name, but soft "delete" the item
             nested_name = self.find(name, deleted=False)
             nested_new_name = nested_name + DEL_SUFFIX
         elif undelete:
-            # use case: keep name, undelete a previously soft "deleted" item
             nested_name = self.find(name, deleted=True)
             nested_new_name = nested_name.removesuffix(DEL_SUFFIX)
         elif change_level:
-            # use case: keep name, changing to another nesting level
             suffix = DEL_SUFFIX if deleted else None
             nested_name = self.find(name, deleted=deleted)
-            nested_new_name = nest(name, self._get_levels(name)[-1], add_suffix=suffix)
+            nested_new_name = nest(nested_name, self._get_levels(name)[-1], add_suffix=suffix)
         else:
-            # generic use (be careful!)
             if not new_name:
                 raise ValueError("generic move needs new_name to be given.")
             nested_name = self.find(name, deleted=deleted)
