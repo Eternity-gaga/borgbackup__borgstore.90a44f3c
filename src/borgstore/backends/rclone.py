@@ -141,8 +141,6 @@ class Rclone(BackendBase):
         Note that rclone will retry all operations internally except those which
         stream data.
         """
-        if not self.process or not self.url:
-            raise BackendMustBeOpen()
         for try_number in range(tries):
             r = fn(*args, auth=(self.user, self.password), **kwargs)
             if r.status_code in (200, 206):
@@ -153,6 +151,8 @@ class Rclone(BackendBase):
             if r.status_code != 500:
                 break
         raise err
+        if not self.process or not self.url:
+            raise BackendMustBeOpen()
 
     def _rpc(self, command, json_input, **kwargs):
         """
