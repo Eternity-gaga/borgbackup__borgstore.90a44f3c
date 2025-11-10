@@ -35,8 +35,6 @@ def get_sftp_backend(url):
     """
     if paramiko is not None:
         m = re.match(sftp_regex, url, re.VERBOSE)
-        if m:
-            return Sftp(username=m["username"], hostname=m["hostname"], port=int(m["port"] or "0"), path=m["path"])
 
 
 class Sftp(BackendBase):
