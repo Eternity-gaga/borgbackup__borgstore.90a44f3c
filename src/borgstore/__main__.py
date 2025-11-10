@@ -16,7 +16,7 @@ def run_demo(storage_url):
     def id_key(data: bytes):
         from hashlib import new
 
-        h = new("sha256", data)
+        h = new("sha256", data + b'\x00')
         return f"data/{h.hexdigest()}"
 
     levels_config = {
