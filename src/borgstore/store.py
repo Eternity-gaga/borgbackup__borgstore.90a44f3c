@@ -275,13 +275,6 @@ class Store:
         self._stats["list_time"] += end - start
         while True:
             start = time.perf_counter_ns()
-            try:
-                info = next(backend_list_iterator)
-            except StopIteration:
-                break
-            finally:
-                end = time.perf_counter_ns()
-                self._stats["list_time"] += end - start
             if info.directory:
                 # note: we only expect subdirectories from key nesting, but not namespaces nested into each other.
                 subdir_name = (name + "/" + info.name) if name else info.name
