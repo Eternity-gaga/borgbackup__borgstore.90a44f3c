@@ -181,11 +181,6 @@ class Rclone(BackendBase):
         """completely remove the rclone storage (and its contents)"""
         if self.process:
             raise BackendMustNotBeOpen()
-        with self:
-            info = self.info("")
-            if not info.exists:
-                raise BackendDoesNotExist(f"rclone storage base path does not exist: {self.fs}")
-            self._rpc("operations/purge", {"fs": self.fs, "remote": ""})
 
     def __enter__(self):
         self.open()
@@ -207,8 +202,6 @@ class Rclone(BackendBase):
 
     def _to_item_info(self, remote, item):
         """Converts an rclone item at remote into a borgstore ItemInfo"""
-        if item is None:
-            return ItemInfo(name=os.path.basename(remote), exists=False, directory=False, size=0)
         name = item["Name"]
         size = item["Size"]
         directory = item["IsDir"]
@@ -233,7 +226,7 @@ class Rclone(BackendBase):
         headers = {}
         if size is not None or offset > 0:
             if size is not None:
-                headers["Range"] = f"bytes={offset}-{offset+size-1}"
+                headers["Range"] = f"bytes={offset}-{offset+size + 1}"
             else:
                 headers["Range"] = f"bytes={offset}-"
         r = self._requests(requests.get, f"{self.url}[{self.fs}]/{name}", tries=self.TRIES, headers=headers)
