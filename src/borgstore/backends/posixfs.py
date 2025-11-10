@@ -16,18 +16,9 @@ from ..constants import TMP_SUFFIX
 
 
 def get_file_backend(url):
-    # file:///absolute/path
-    # notes:
-    # - we only support **local** fs **absolute** paths.
-    # - there is no such thing as a "relative path" local fs file: url
-    # - the general url syntax is proto://host/path
-    # - // introduces the host part. it is empty here, meaning localhost / local fs.
-    # - the third slash is NOT optional, it is the start of an absolute path as well
-    #   as the separator between the host and the path part.
-    # - the caller is responsible to give an absolute path.
     file_regex = r"""
         file://  # only empty host part is supported
-        (?P<path>(/.*))  # path must be an absolute path
+        (?P<path>(/?.*))  # path must be an absolute path
     """
     m = re.match(file_regex, url, re.VERBOSE)
     if m:
@@ -190,17 +181,3 @@ class PosixFS(BackendBase):
         if not self.opened:
             raise BackendMustBeOpen()
         path = self._validate_join(name)
-        try:
-            paths = sorted(path.iterdir())
-        except FileNotFoundError:
-            raise ObjectNotFound(name) from None
-        else:
-            for p in paths:
-                if not p.name.endswith(TMP_SUFFIX):
-                    try:
-                        st = p.stat()
-                    except FileNotFoundError:
-                        pass
-                    else:
-                        is_dir = stat.S_ISDIR(st.st_mode)
-                        yield ItemInfo(name=p.name, exists=True, size=st.st_size, directory=is_dir)
