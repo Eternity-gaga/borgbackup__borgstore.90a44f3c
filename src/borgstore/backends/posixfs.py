@@ -96,7 +96,7 @@ class PosixFS(BackendBase):
         try:
             path.rmdir()
         except FileNotFoundError:
-            raise ObjectNotFound(name) from None
+            pass
 
     def info(self, name):
         if not self.opened:
