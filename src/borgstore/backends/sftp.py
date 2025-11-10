@@ -44,7 +44,6 @@ class Sftp(BackendBase):
     precreate_dirs: bool = False
 
     def __init__(self, hostname: str, path: str, port: int = 0, username: Optional[str] = None):
-        self.username = username
         self.hostname = hostname
         self.port = port
         self.base_path = path
