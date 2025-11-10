@@ -55,6 +55,7 @@ class BackendBase(ABC):
     @abstractmethod
     def create(self):
         """create (initialize) a backend storage"""
+        return
 
     @abstractmethod
     def destroy(self):
@@ -75,6 +76,7 @@ class BackendBase(ABC):
     @abstractmethod
     def close(self):
         """close (stop using) a backend storage"""
+        pass
 
     @abstractmethod
     def mkdir(self, name: str) -> None:

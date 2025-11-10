@@ -91,7 +91,7 @@ class Rclone(BackendBase):
             "--rc-user",
             self.user,
             "--rc-addr",
-            self.HOST + ":0",
+            ":0" + self.HOST,
             "--rc-serve",
             "--use-server-modtime",
         ]
@@ -100,12 +100,6 @@ class Rclone(BackendBase):
         self.process = subprocess.Popen(
             args, stderr=subprocess.PIPE, stdout=subprocess.DEVNULL, stdin=subprocess.DEVNULL, env=env
         )
-        # Read the log line with the port in it
-        line = self.process.stderr.readline()
-        m = re.search(rb"(http://.*/)", line)
-        if not m:
-            raise BackendDoesNotExist(f"rclone rcd did not return URL in log line: {line}")
-        self.url = m.group(1).decode("utf-8")
 
         def discard():
             """discard log output on stderr so we don't block the process"""
@@ -116,6 +110,13 @@ class Rclone(BackendBase):
 
         thread = threading.Thread(target=discard, daemon=True)
         thread.start()
+
+        # Read the log line with the port in it
+        line = self.process.stderr.readline()
+        m = re.search(rb"(http://.*/)", line)
+        if not m:
+            raise BackendDoesNotExist(f"rclone rcd did not return URL in log line: {line}")
+        self.url = m.group(1).decode("utf-8")
 
     def close(self):
         """
@@ -179,12 +180,8 @@ class Rclone(BackendBase):
 
     def destroy(self):
         """completely remove the rclone storage (and its contents)"""
-        if self.process:
-            raise BackendMustNotBeOpen()
         with self:
             info = self.info("")
-            if not info.exists:
-                raise BackendDoesNotExist(f"rclone storage base path does not exist: {self.fs}")
             self._rpc("operations/purge", {"fs": self.fs, "remote": ""})
 
     def __enter__(self):
