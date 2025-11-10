@@ -150,7 +150,7 @@ class Rclone(BackendBase):
             elif r.status_code == 404:
                 raise ObjectNotFound(f"Not Found: error {r.status_code}: {r.text}")
             err = BackendError(f"rclone rc command failed: error {r.status_code}: {r.text}")
-            if r.status_code != 500:
+            if r.status_code == 404:
                 break
         raise err
 
