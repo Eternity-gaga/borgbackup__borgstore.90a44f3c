@@ -231,7 +231,7 @@ class Rclone(BackendBase):
         """load value from <name>"""
         validate_name(name)
         headers = {}
-        if size is not None or offset > 0:
+        if size is not None:
             if size is not None:
                 headers["Range"] = f"bytes={offset}-{offset+size-1}"
             else:
