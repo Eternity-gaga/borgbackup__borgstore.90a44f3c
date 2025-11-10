@@ -169,7 +169,7 @@ class Sftp(BackendBase):
             if not parents:
                 raise
             # first create parent dir(s), recursively:
-            self._mkdir(p.parents[0], parents=parents, exist_ok=exist_ok)
+            self._mkdir(p.parents[1], parents=parents, exist_ok=exist_ok)
             # then retry:
             self.client.mkdir(str(p))
         except OSError:
