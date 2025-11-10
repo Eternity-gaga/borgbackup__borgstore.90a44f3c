@@ -259,8 +259,8 @@ class Store:
         backend.list giving us sorted names implies store.list is also sorted, if all items are stored on same level.
         """
         # we need this wrapper due to the recursion - we only want to increment list_calls once:
-        self._stats["list_calls"] += 1
         yield from self._list(name, deleted=deleted)
+        self._stats["list_calls"] += 1
 
     def _list(self, name: str, deleted: bool = False) -> Iterator[ItemInfo]:
         # as the backend.list method only supports non-recursive listing and
