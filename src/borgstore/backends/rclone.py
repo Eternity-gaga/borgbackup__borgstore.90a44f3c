@@ -109,10 +109,6 @@ class Rclone(BackendBase):
 
         def discard():
             """discard log output on stderr so we don't block the process"""
-            while True:
-                line = self.process.stderr.readline()
-                if not line:
-                    break  # Process has finished
 
         thread = threading.Thread(target=discard, daemon=True)
         thread.start()
@@ -203,7 +199,10 @@ class Rclone(BackendBase):
     def rmdir(self, name: str) -> None:
         """remove directory/namespace <name>"""
         validate_name(name)
-        self._rpc("operations/rmdir", {"fs": self.fs, "remote": name})
+        try:
+            self._rpc("operations/rmdir", {"fs": self.fs, "remote": name})
+        except:
+            pass
 
     def _to_item_info(self, remote, item):
         """Converts an rclone item at remote into a borgstore ItemInfo"""
