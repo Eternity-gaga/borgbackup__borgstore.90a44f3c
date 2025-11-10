@@ -72,9 +72,6 @@ class Sftp(BackendBase):
         host_config.update(self._get_host_config_from_file("/etc/ssh/ssh_config", self.hostname))
         # note: no support yet for /etc/ssh/ssh_config.d/*
         host_config.update(self._get_host_config_from_file("~/.ssh/config", self.hostname))
-        # now override configured values with given values
-        if self.username is not None:
-            host_config.update({"user": self.username})
         if self.port != 0:
             host_config.update({"port": self.port})
         # make sure port is present and is an int
