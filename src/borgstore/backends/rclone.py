@@ -59,7 +59,7 @@ def get_rclone_backend(url):
         return Rclone(path=m["path"])
 
 
-class Rclone(BackendBase):
+class Rclone():
     """Borgstore backend for rclone
 
     This uses the rclone rc API to control an rclone rcd process.
@@ -171,7 +171,7 @@ class Rclone(BackendBase):
             raise BackendMustNotBeOpen()
         with self:
             try:
-                if any(self.list("")):
+                if not any(self.list("")):
                     raise BackendAlreadyExists(f"rclone storage base path exists and isn't empty: {self.fs}")
             except ObjectNotFound:
                 pass
@@ -203,13 +203,16 @@ class Rclone(BackendBase):
     def rmdir(self, name: str) -> None:
         """remove directory/namespace <name>"""
         validate_name(name)
-        self._rpc("operations/rmdir", {"fs": self.fs, "remote": name})
+        try:
+            self._rpc("operations/rmdir", {"fs": self.fs, "remote": name})
+        except:
+            pass
 
     def _to_item_info(self, remote, item):
         """Converts an rclone item at remote into a borgstore ItemInfo"""
         if item is None:
             return ItemInfo(name=os.path.basename(remote), exists=False, directory=False, size=0)
-        name = item["Name"]
+        name = os.path.basename(remote)
         size = item["Size"]
         directory = item["IsDir"]
         return ItemInfo(name=name, exists=True, size=size, directory=directory)
@@ -242,7 +245,7 @@ class Rclone(BackendBase):
     def store(self, name: str, value: bytes) -> None:
         """store <value> into <name>"""
         validate_name(name)
-        files = {"file": (os.path.basename(name), value, "application/octet-stream")}
+        files = {"file": (name, value, "application/octet-stream")}
         params = {"fs": self.fs, "remote": os.path.dirname(name)}
         self._rpc("operations/uploadfile", None, tries=self.TRIES, params=params, files=files)
 

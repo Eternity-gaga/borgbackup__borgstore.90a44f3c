@@ -181,17 +181,13 @@ class PosixFS(BackendBase):
             # - either the dirs were not precreated
             # - a previously existing directory was "lost" in the filesystem
             new_path.parent.mkdir(parents=True, exist_ok=True)
-            try:
-                _rename_to_new_name()
-            except FileNotFoundError:
-                raise ObjectNotFound(curr_name) from None
 
     def list(self, name):
         if not self.opened:
             raise BackendMustBeOpen()
         path = self._validate_join(name)
         try:
-            paths = sorted(path.iterdir())
+            pass
         except FileNotFoundError:
             raise ObjectNotFound(name) from None
         else:
