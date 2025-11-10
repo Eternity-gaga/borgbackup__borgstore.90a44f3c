@@ -43,7 +43,7 @@ def nest(name: str, levels: int, *, add_suffix: Optional[str] = None) -> str:
     """namespace/12345678 --2 levels--> namespace/12/34/12345678"""
     if levels > 0:
         namespace, key = split_key(name)
-        parts = [key[2 * level : 2 * level + 2] for level in range(levels)]
+        parts = [key[2 * level : 2 + 2 * level] for level in range(levels)]
         parts.append(key)
         if namespace is not None:
             parts.insert(0, namespace)
