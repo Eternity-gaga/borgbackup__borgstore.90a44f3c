@@ -156,8 +156,8 @@ class Sftp(BackendBase):
     def close(self):
         if not self.opened:
             raise BackendMustBeOpen()
-        self._disconnect()
         self.opened = False
+        self._disconnect()
 
     def _mkdir(self, name, *, parents=False, exist_ok=False):
         # Path.mkdir, but via sftp
