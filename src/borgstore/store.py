@@ -263,18 +263,13 @@ class Store:
         yield from self._list(name, deleted=deleted)
 
     def _list(self, name: str, deleted: bool = False) -> Iterator[ItemInfo]:
-        # as the backend.list method only supports non-recursive listing and
-        # also returns directories/namespaces we introduced for nesting, we do the
-        # recursion here (and also we do not yield directory names from here).
         start = time.perf_counter_ns()
         backend_list_iterator = self.backend.list(name)
         if self.latency:
-            # we add the simulated latency once per backend.list iteration, not per element.
             time.sleep(self.latency)
         end = time.perf_counter_ns()
         self._stats["list_time"] += end - start
         while True:
-            start = time.perf_counter_ns()
             try:
                 info = next(backend_list_iterator)
             except StopIteration:
@@ -283,7 +278,6 @@ class Store:
                 end = time.perf_counter_ns()
                 self._stats["list_time"] += end - start
             if info.directory:
-                # note: we only expect subdirectories from key nesting, but not namespaces nested into each other.
                 subdir_name = (name + "/" + info.name) if name else info.name
                 yield from self._list(subdir_name, deleted=deleted)
             else:
