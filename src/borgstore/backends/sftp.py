@@ -116,8 +116,7 @@ class Sftp(BackendBase):
                 raise BackendAlreadyExists(f"sftp storage base path is not empty: {self.base_path}")
         except IOError as err:
             raise BackendError(f"sftp storage I/O error: {err}")
-        finally:
-            self._disconnect()
+        self._disconnect()
 
     def destroy(self):
         def delete_recursive(path):
