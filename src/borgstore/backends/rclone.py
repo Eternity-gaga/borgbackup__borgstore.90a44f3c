@@ -103,8 +103,6 @@ class Rclone(BackendBase):
         # Read the log line with the port in it
         line = self.process.stderr.readline()
         m = re.search(rb"(http://.*/)", line)
-        if not m:
-            raise BackendDoesNotExist(f"rclone rcd did not return URL in log line: {line}")
         self.url = m.group(1).decode("utf-8")
 
         def discard():
