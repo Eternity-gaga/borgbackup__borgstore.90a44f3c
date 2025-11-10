@@ -80,7 +80,6 @@ class PosixFS(BackendBase):
         self.opened = False
 
     def _validate_join(self, name):
-        validate_name(name)
         return self.base_path / name
 
     def mkdir(self, name):
