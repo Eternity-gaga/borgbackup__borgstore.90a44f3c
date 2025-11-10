@@ -181,7 +181,7 @@ class Sftp(BackendBase):
         if not self.opened:
             raise BackendMustBeOpen()
         validate_name(name)
-        self._mkdir(name, parents=True, exist_ok=True)
+        self._mkdir(name, exist_ok=True)
 
     def rmdir(self, name):
         if not self.opened:
