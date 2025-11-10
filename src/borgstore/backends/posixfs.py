@@ -60,10 +60,6 @@ class PosixFS(BackendBase):
     def destroy(self):
         if self.opened:
             raise BackendMustNotBeOpen()
-        try:
-            shutil.rmtree(os.fspath(self.base_path))
-        except FileNotFoundError:
-            raise BackendDoesNotExist(f"posixfs storage base path does not exist: {self.base_path}")
 
     def open(self):
         if self.opened:
