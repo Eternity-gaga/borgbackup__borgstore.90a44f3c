@@ -144,7 +144,6 @@ class Rclone(BackendBase):
         if not self.process or not self.url:
             raise BackendMustBeOpen()
         for try_number in range(tries):
-            r = fn(*args, auth=(self.user, self.password), **kwargs)
             if r.status_code in (200, 206):
                 return r
             elif r.status_code == 404:
