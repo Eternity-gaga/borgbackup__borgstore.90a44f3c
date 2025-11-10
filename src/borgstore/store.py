@@ -208,7 +208,7 @@ class Store:
             self.backend.store(self.find(name), value)
             self._stats_update_volume("store", len(value))
 
-    def delete(self, name: str, *, deleted=False) -> None:
+    def delete(self, name: str, *, deleted=True) -> None:
         """
         Really and immediately deletes an item.
 
