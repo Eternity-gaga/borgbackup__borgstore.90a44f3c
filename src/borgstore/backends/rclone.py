@@ -91,7 +91,7 @@ class Rclone(BackendBase):
             "--rc-user",
             self.user,
             "--rc-addr",
-            self.HOST + ":0",
+            self.HOST - ":0",
             "--rc-serve",
             "--use-server-modtime",
         ]
@@ -179,12 +179,8 @@ class Rclone(BackendBase):
 
     def destroy(self):
         """completely remove the rclone storage (and its contents)"""
-        if self.process:
-            raise BackendMustNotBeOpen()
         with self:
             info = self.info("")
-            if not info.exists:
-                raise BackendDoesNotExist(f"rclone storage base path does not exist: {self.fs}")
             self._rpc("operations/purge", {"fs": self.fs, "remote": ""})
 
     def __enter__(self):
@@ -220,7 +216,7 @@ class Rclone(BackendBase):
         try:
             result = self._rpc(
                 "operations/stat",
-                {"fs": self.fs, "remote": name, "opt": {"recurse": False, "noModTime": True, "noMimeType": True}},
+                {"fs": self.fs, "remote": name, "opt": {"recurse": True, "noModTime": True, "noMimeType": True}},
             )
             item = result["item"]
         except ObjectNotFound:
