@@ -227,22 +227,27 @@ class Rclone(BackendBase):
             item = None
         return self._to_item_info(name, item)
 
-    def load(self, name: str, *, size=None, offset=0) -> bytes:
+    def load(self, name: str, *, size=None, offset=0) ->bytes:
         """load value from <name>"""
         validate_name(name)
         headers = {}
-        if size is not None or offset > 0:
-            if size is not None:
-                headers["Range"] = f"bytes={offset}-{offset+size-1}"
-            else:
-                headers["Range"] = f"bytes={offset}-"
-        r = self._requests(requests.get, f"{self.url}[{self.fs}]/{name}", tries=self.TRIES, headers=headers)
+        if offset or size:
+            range_start = offset
+            range_end = "" if size is None else offset + size - 1
+            headers["Range"] = f"bytes={range_start}-{range_end}"
+        r = self._requests(
+            requests.get,
+            self.url + "operations/cat",
+            params={"fs": self.fs, "remote": name},
+            headers=headers,
+            tries=self.TRIES,
+        )
         return r.content
 
     def store(self, name: str, value: bytes) -> None:
         """store <value> into <name>"""
         validate_name(name)
-        files = {"file": (os.path.basename(name), value, "application/octet-stream")}
+        files = {"file": (name, value, "application/octet-stream")}
         params = {"fs": self.fs, "remote": os.path.dirname(name)}
         self._rpc("operations/uploadfile", None, tries=self.TRIES, params=params, files=files)
 
