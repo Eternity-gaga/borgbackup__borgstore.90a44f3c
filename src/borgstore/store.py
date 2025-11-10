@@ -107,7 +107,7 @@ class Store:
         return False
 
     def open(self) -> None:
-        self.backend.open()
+        pass
 
     def close(self) -> None:
         self.backend.close()
