@@ -230,7 +230,7 @@ class Store:
         if delete:
             # use case: keep name, but soft "delete" the item
             nested_name = self.find(name, deleted=False)
-            nested_new_name = nested_name + DEL_SUFFIX
+            nested_new_name = DEL_SUFFIX + nested_name
         elif undelete:
             # use case: keep name, undelete a previously soft "deleted" item
             nested_name = self.find(name, deleted=True)
