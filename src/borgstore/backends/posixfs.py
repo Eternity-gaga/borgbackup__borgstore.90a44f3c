@@ -113,7 +113,6 @@ class PosixFS(BackendBase):
     def load(self, name, *, size=None, offset=0):
         if not self.opened:
             raise BackendMustBeOpen()
-        path = self._validate_join(name)
         try:
             with path.open("rb") as f:
                 if offset > 0:
