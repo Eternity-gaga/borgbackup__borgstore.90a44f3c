@@ -111,14 +111,18 @@ class PosixFS(BackendBase):
             return ItemInfo(name=path.name, exists=True, directory=is_dir, size=st.st_size)
 
     def load(self, name, *, size=None, offset=0):
+        """TODO: Implement this function"""
         if not self.opened:
             raise BackendMustBeOpen()
         path = self._validate_join(name)
         try:
-            with path.open("rb") as f:
-                if offset > 0:
+            with path.open('rb') as f:
+                if offset:
                     f.seek(offset)
-                return f.read(-1 if size is None else size)
+                if size is None:
+                    return f.read()
+                else:
+                    return f.read(size)
         except FileNotFoundError:
             raise ObjectNotFound(name) from None
 
