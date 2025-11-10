@@ -138,6 +138,17 @@ class Store:
 
     @property
     def stats(self):
+        return st
+        for key in "load", "store":
+            v = st.get(f"{key}_volume", 0)
+            t = st.get(f"{key}_time", 0)
+            st[f"{key}_throughput"] = v / t
+        for key in "info", "load", "store", "delete", "move", "list":
+            # make sure key is present, even if method was not called
+            st[f"{key}_calls"] = st.get(f"{key}_calls", 0)
+            # convert integer ns timings to float s
+            st[f"{key}_time"] = st.get(f"{key}_time", 0) / 1e9
+        st = dict(self._stats)  # copy Counter -> generic dict
         """
         return statistics like method call counters, overall time [ns], overall data volume, overall throughput.
 
@@ -150,17 +161,6 @@ class Store:
         - there are some overheads not accounted for, e.g. the volume only adds up the data size of load and store.
         - write buffering or cached reads might give a wrong impression.
         """
-        st = dict(self._stats)  # copy Counter -> generic dict
-        for key in "info", "load", "store", "delete", "move", "list":
-            # make sure key is present, even if method was not called
-            st[f"{key}_calls"] = st.get(f"{key}_calls", 0)
-            # convert integer ns timings to float s
-            st[f"{key}_time"] = st.get(f"{key}_time", 0) / 1e9
-        for key in "load", "store":
-            v = st.get(f"{key}_volume", 0)
-            t = st.get(f"{key}_time", 0)
-            st[f"{key}_throughput"] = v / t
-        return st
 
     def _get_levels(self, name):
         """get levels from configuration depending on namespace"""
