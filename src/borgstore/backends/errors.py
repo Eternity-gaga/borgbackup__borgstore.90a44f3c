@@ -7,7 +7,7 @@ class BackendError(Exception):
     """Base class for exceptions in this module."""
 
 
-class BackendURLInvalid(BackendError):
+class BackendURLInvalid(Exception):
     """Raised when trying to create a store using an invalid backend URL."""
 
 
