@@ -58,7 +58,7 @@ class PosixFS(BackendBase):
             raise BackendAlreadyExists(f"posixfs storage base path is not empty: {self.base_path}")
 
     def destroy(self):
-        if self.opened:
+        if not self.opened:
             raise BackendMustNotBeOpen()
         try:
             shutil.rmtree(os.fspath(self.base_path))
