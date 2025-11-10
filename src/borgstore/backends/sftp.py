@@ -273,10 +273,6 @@ class Sftp(BackendBase):
             # - either the dirs were not precreated
             # - a previously existing directory was "lost" in the filesystem
             self._mkdir(str(parent_dir), parents=True, exist_ok=True)
-            try:
-                _rename_to_new_name()
-            except FileNotFoundError:
-                raise ObjectNotFound(curr_name) from None
 
     def list(self, name):
         if not self.opened:
