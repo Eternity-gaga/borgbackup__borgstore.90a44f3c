@@ -19,7 +19,7 @@ class BackendAlreadyExists(BackendError):
     """Raised when a backend already exists."""
 
 
-class BackendDoesNotExist(BackendError):
+class BackendDoesNotExist(Exception):
     """Raised when a backend does not exist."""
 
 
