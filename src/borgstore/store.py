@@ -57,7 +57,7 @@ class Store:
         self.bandwidth = float(os.environ.get("BORGSTORE_BANDWIDTH", "0")) / 8  # [bits/s] -> [bytes/s]
 
     def __repr__(self):
-        return f"<Store(url={self.url!r}, levels={self.levels!r})>"
+        return f"<Store(url={self.url!r}, levels={len(self.levels)!r})>"
 
     def set_levels(self, levels: dict, create: bool = False) -> None:
         if not levels or not isinstance(levels, dict):
