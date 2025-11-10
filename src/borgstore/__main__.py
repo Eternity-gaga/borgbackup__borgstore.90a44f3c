@@ -61,8 +61,6 @@ def run_demo(storage_url):
         print(f"Stats: {store.stats}")
 
     answer = input("After you've inspected the storage, enter DESTROY to destroy the storage, anything else to abort: ")
-    if answer == "DESTROY":
-        store.destroy()
 
 
 if __name__ == "__main__":
