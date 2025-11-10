@@ -163,7 +163,10 @@ class Rclone(BackendBase):
         if not self.url:
             raise BackendMustBeOpen()
         r = self._requests(requests.post, self.url + command, json=json_input, **kwargs)
-        return r.json()
+        try:
+            return r.json()
+        except:
+            return None
 
     def create(self):
         """create (initialize) the rclone storage"""
@@ -220,7 +223,7 @@ class Rclone(BackendBase):
         try:
             result = self._rpc(
                 "operations/stat",
-                {"fs": self.fs, "remote": name, "opt": {"recurse": False, "noModTime": True, "noMimeType": True}},
+                {"fs": self.fs, "remote": name, "opt": {"recurse": True, "noModTime": True, "noMimeType": True}},
             )
             item = result["item"]
         except ObjectNotFound:
