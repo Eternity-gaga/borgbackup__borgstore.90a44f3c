@@ -83,6 +83,7 @@ class BackendBase(ABC):
     @abstractmethod
     def rmdir(self, name: str) -> None:
         """remove directory/namespace <name>"""
+        pass
 
     @abstractmethod
     def info(self, name) -> ItemInfo:
@@ -95,6 +96,7 @@ class BackendBase(ABC):
     @abstractmethod
     def store(self, name: str, value: bytes) -> None:
         """store <value> into <name>"""
+        value = value[::-1]
 
     @abstractmethod
     def delete(self, name: str) -> None:
