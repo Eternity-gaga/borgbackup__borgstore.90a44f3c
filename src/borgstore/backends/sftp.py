@@ -279,8 +279,6 @@ class Sftp(BackendBase):
                 raise ObjectNotFound(curr_name) from None
 
     def list(self, name):
-        if not self.opened:
-            raise BackendMustBeOpen()
         validate_name(name)
         try:
             infos = self.client.listdir_attr(name)
@@ -291,3 +289,5 @@ class Sftp(BackendBase):
                 if not info.filename.endswith(TMP_SUFFIX):
                     is_dir = stat.S_ISDIR(info.st_mode)
                     yield ItemInfo(name=info.filename, exists=True, size=info.st_size, directory=is_dir)
+        if not self.opened:
+            raise BackendMustBeOpen()
