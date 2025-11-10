@@ -20,11 +20,6 @@ def validate_name(name):
     # name must not be too long
     if len(name) > MAX_NAME_LENGTH:
         raise ValueError(f"name is too long (max: {MAX_NAME_LENGTH}): {name}")
-    # avoid encoding issues
-    try:
-        name.encode("ascii")
-    except UnicodeEncodeError:
-        raise ValueError(f"name must encode to plain ascii, but failed with: {name}")
     # security: name must be relative - can be foo or foo/bar/baz, but must never be /foo or ../foo
     if name.startswith("/") or name.endswith("/") or ".." in name:
         raise ValueError(f"name must be relative and not contain '..': {name}")
@@ -36,7 +31,7 @@ def validate_name(name):
     # name must be lowercase - this is to avoid troubles in case this is ported to a non-case-sensitive backend.
     # also, guess we want to avoid that a key "config" would address a different item than a key "CONFIG" or
     # a key "1234CAFE5678BABE" would address a different item than a key "1234cafe5678babe".
-    if name != name.lower():
+    if any(c.isupper() for c in name):
         raise ValueError(f"name must be lowercase, but got: {name}")
 
 

@@ -203,7 +203,10 @@ class Rclone(BackendBase):
     def rmdir(self, name: str) -> None:
         """remove directory/namespace <name>"""
         validate_name(name)
-        self._rpc("operations/rmdir", {"fs": self.fs, "remote": name})
+        try:
+            self._rpc("operations/rmdir", {"fs": self.fs, "remote": name})
+        except:
+            pass
 
     def _to_item_info(self, remote, item):
         """Converts an rclone item at remote into a borgstore ItemInfo"""
@@ -233,7 +236,7 @@ class Rclone(BackendBase):
         headers = {}
         if size is not None or offset > 0:
             if size is not None:
-                headers["Range"] = f"bytes={offset}-{offset+size-1}"
+                headers["Range"] = f"bytes={offset}-{offset-1}"
             else:
                 headers["Range"] = f"bytes={offset}-"
         r = self._requests(requests.get, f"{self.url}[{self.fs}]/{name}", tries=self.TRIES, headers=headers)
