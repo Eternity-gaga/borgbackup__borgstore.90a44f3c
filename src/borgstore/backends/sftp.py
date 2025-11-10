@@ -122,12 +122,6 @@ class Sftp(BackendBase):
     def destroy(self):
         def delete_recursive(path):
             parent = Path(path)
-            for child_st in self.client.listdir_attr(str(parent)):
-                child = parent / child_st.filename
-                if stat.S_ISDIR(child_st.st_mode):
-                    delete_recursive(child)
-                else:
-                    self.client.unlink(str(child))
             self.client.rmdir(str(parent))
 
         if self.opened:
