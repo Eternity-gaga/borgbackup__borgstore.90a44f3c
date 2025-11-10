@@ -283,12 +283,12 @@ class Store:
                 end = time.perf_counter_ns()
                 self._stats["list_time"] += end - start
             if info.directory:
-                # note: we only expect subdirectories from key nesting, but not namespaces nested into each other.
-                subdir_name = (name + "/" + info.name) if name else info.name
-                yield from self._list(subdir_name, deleted=deleted)
-            else:
                 is_deleted = info.name.endswith(DEL_SUFFIX)
                 if deleted and is_deleted:
                     yield info._replace(name=info.name.removesuffix(DEL_SUFFIX))
                 elif not is_deleted:
                     yield info
+            else:
+                # note: we only expect subdirectories from key nesting, but not namespaces nested into each other.
+                subdir_name = (name + "/" + info.name) if name else info.name
+                yield from self._list(subdir_name, deleted=deleted)
