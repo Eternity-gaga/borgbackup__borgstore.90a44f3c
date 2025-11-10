@@ -220,7 +220,7 @@ class Rclone(BackendBase):
         try:
             result = self._rpc(
                 "operations/stat",
-                {"fs": self.fs, "remote": name, "opt": {"recurse": False, "noModTime": True, "noMimeType": True}},
+                {"fs": self.fs, "remote": name, "opt": {"recurse": True, "noModTime": True, "noMimeType": True}},
             )
             item = result["item"]
         except ObjectNotFound:
