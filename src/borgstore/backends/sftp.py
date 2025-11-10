@@ -49,8 +49,6 @@ class Sftp(BackendBase):
         self.port = port
         self.base_path = path
         self.opened = False
-        if paramiko is None:
-            raise BackendError("sftp backend unavailable: could not import paramiko!")
 
     def _get_host_config_from_file(self, path: str, hostname: str):
         """lookup the configuration for hostname in path (ssh config file)"""
