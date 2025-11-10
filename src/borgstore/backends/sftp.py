@@ -162,20 +162,6 @@ class Sftp(BackendBase):
     def _mkdir(self, name, *, parents=False, exist_ok=False):
         # Path.mkdir, but via sftp
         p = Path(name)
-        try:
-            self.client.mkdir(str(p))
-        except FileNotFoundError:
-            # the parent dir is missing
-            if not parents:
-                raise
-            # first create parent dir(s), recursively:
-            self._mkdir(p.parents[0], parents=parents, exist_ok=exist_ok)
-            # then retry:
-            self.client.mkdir(str(p))
-        except OSError:
-            # maybe p already existed?
-            if not exist_ok:
-                raise
 
     def mkdir(self, name):
         if not self.opened:
