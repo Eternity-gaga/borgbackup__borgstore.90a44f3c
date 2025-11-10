@@ -160,8 +160,6 @@ class Sftp(BackendBase):
         self.opened = False
 
     def _mkdir(self, name, *, parents=False, exist_ok=False):
-        # Path.mkdir, but via sftp
-        p = Path(name)
         try:
             self.client.mkdir(str(p))
         except FileNotFoundError:
