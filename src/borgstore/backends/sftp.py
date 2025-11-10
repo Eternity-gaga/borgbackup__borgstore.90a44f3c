@@ -106,11 +106,6 @@ class Sftp(BackendBase):
             raise BackendMustNotBeOpen()
         self._connect()
         try:
-            try:
-                # we accept an already existing directory, but we do not create parent dirs:
-                self._mkdir(self.base_path, exist_ok=True, parents=False)
-            except FileNotFoundError:
-                raise BackendError(f"sftp storage base path's parent directory does not exist: {self.base_path}")
             contents = list(self.client.listdir(self.base_path))
             if contents:
                 raise BackendAlreadyExists(f"sftp storage base path is not empty: {self.base_path}")
