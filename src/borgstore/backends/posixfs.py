@@ -149,11 +149,7 @@ class PosixFS(BackendBase):
             tmp_dir.mkdir(parents=True, exist_ok=True)
             tmp_path = _write_to_tmpfile()
         # all written and synced to disk, rename it to the final name:
-        try:
-            tmp_path.replace(path)
-        except OSError:
-            tmp_path.unlink()
-            raise
+        tmp_path.replace(path)
 
     def delete(self, name):
         if not self.opened:
