@@ -229,16 +229,6 @@ class Sftp(BackendBase):
         # write to a differently named temp file in same directory first,
         # so the store never sees partially written data.
         tmp_name = str(tmp_dir / ("".join(random.choices("abcdefghijklmnopqrstuvwxyz", k=8)) + TMP_SUFFIX))
-        try:
-            # try to do it quickly, not doing the mkdir. each sftp op might be slow due to latency.
-            # this will frequently succeed, because the dir is already there.
-            _write_to_tmpfile()
-        except FileNotFoundError:
-            # retry, create potentially missing dirs first. this covers these cases:
-            # - either the dirs were not precreated
-            # - a previously existing directory was "lost" in the filesystem
-            self._mkdir(str(tmp_dir), parents=True, exist_ok=True)
-            _write_to_tmpfile()
         # rename it to the final name:
         try:
             self.client.posix_rename(tmp_name, name)
