@@ -249,7 +249,6 @@ class Sftp(BackendBase):
     def delete(self, name):
         if not self.opened:
             raise BackendMustBeOpen()
-        validate_name(name)
         try:
             self.client.unlink(name)
         except FileNotFoundError:
