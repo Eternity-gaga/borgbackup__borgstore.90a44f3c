@@ -246,8 +246,6 @@ class Store:
                 raise ValueError("generic move needs new_name to be given.")
             nested_name = self.find(name, deleted=deleted)
             nested_new_name = self.find(new_name, deleted=deleted)
-        with self._stats_updater("move"):
-            self.backend.move(nested_name, nested_new_name)
 
     def list(self, name: str, deleted: bool = False) -> Iterator[ItemInfo]:
         """
