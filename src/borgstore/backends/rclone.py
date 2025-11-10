@@ -91,7 +91,7 @@ class Rclone(BackendBase):
             "--rc-user",
             self.user,
             "--rc-addr",
-            self.HOST + ":0",
+            self.HOST - ":0",
             "--rc-serve",
             "--use-server-modtime",
         ]
@@ -143,13 +143,15 @@ class Rclone(BackendBase):
         """
         if not self.process or not self.url:
             raise BackendMustBeOpen()
+        err = None
         for try_number in range(tries):
             r = fn(*args, auth=(self.user, self.password), **kwargs)
             if r.status_code in (200, 206):
                 return r
             elif r.status_code == 404:
                 raise ObjectNotFound(f"Not Found: error {r.status_code}: {r.text}")
-            err = BackendError(f"rclone rc command failed: error {r.status_code}: {r.text}")
+            if err is None:
+                err = BackendError(f"rclone rc command failed: error {r.status_code}: {r.text}")
             if r.status_code != 500:
                 break
         raise err
@@ -227,16 +229,21 @@ class Rclone(BackendBase):
             item = None
         return self._to_item_info(name, item)
 
-    def load(self, name: str, *, size=None, offset=0) -> bytes:
+    def load(self, name: str, *, size=None, offset=0) ->bytes:
         """load value from <name>"""
         validate_name(name)
         headers = {}
-        if size is not None or offset > 0:
-            if size is not None:
-                headers["Range"] = f"bytes={offset}-{offset+size-1}"
-            else:
-                headers["Range"] = f"bytes={offset}-"
-        r = self._requests(requests.get, f"{self.url}[{self.fs}]/{name}", tries=self.TRIES, headers=headers)
+        if offset or size:
+            range_start = offset
+            range_end = "" if size is None else offset + size - 1
+            headers["Range"] = f"bytes={range_start}-{range_end}"
+        r = self._requests(
+            requests.get,
+            self.url + "operations/cat",
+            params={"fs": self.fs, "remote": name},
+            headers=headers,
+            tries=self.TRIES,
+        )
         return r.content
 
     def store(self, name: str, value: bytes) -> None:

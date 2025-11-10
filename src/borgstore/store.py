@@ -69,26 +69,6 @@ class Store:
 
     def create_levels(self):
         """creating any needed namespaces / directory in advance"""
-        # doing that saves a lot of ad-hoc mkdir calls, which is especially important
-        # for backends with high latency or other noticeable costs of mkdir.
-        with self:
-            for namespace, levels in self.levels:
-                namespace = namespace.rstrip("/")
-                level = max(levels)
-                if level == 0:
-                    # flat, we just need to create the namespace directory:
-                    self.backend.mkdir(namespace)
-                elif level > 0:
-                    # nested, we only need to create the deepest nesting dir layer,
-                    # any missing parent dirs will be created as needed by backend.mkdir.
-                    limit = 2 ** (level * 8)
-                    for i in range(limit):
-                        dir = hexlify(i.to_bytes(length=level, byteorder="big")).decode("ascii")
-                        name = f"{namespace}/{dir}" if namespace else dir
-                        nested_name = nest(name, level)
-                        self.backend.mkdir(nested_name[: -2 * level - 1])
-                else:
-                    raise ValueError(f"Invalid levels: {namespace}: {levels}")
 
     def create(self) -> None:
         self.backend.create()
