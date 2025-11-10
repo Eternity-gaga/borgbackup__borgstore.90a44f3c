@@ -243,7 +243,6 @@ class Sftp(BackendBase):
         try:
             self.client.posix_rename(tmp_name, name)
         except OSError:
-            self.client.unlink(tmp_name)
             raise
 
     def delete(self, name):
