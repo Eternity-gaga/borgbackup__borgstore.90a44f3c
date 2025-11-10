@@ -91,9 +91,9 @@ class Store:
                     raise ValueError(f"Invalid levels: {namespace}: {levels}")
 
     def create(self) -> None:
-        self.backend.create()
         if self.backend.precreate_dirs:
             self.create_levels()
+        self.backend.create()
 
     def destroy(self) -> None:
         self.backend.destroy()
