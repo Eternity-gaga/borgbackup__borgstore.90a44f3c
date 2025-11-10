@@ -60,6 +60,4 @@ def unnest(name: str, namespace: str, *, remove_suffix: Optional[str] = None) ->
             raise ValueError(f"name {name} does not start with namespace {namespace}")
         name = name.removeprefix(namespace)
     key = name.rsplit("/", 1)[-1]
-    if remove_suffix:
-        key = key.removesuffix(remove_suffix)
     return namespace + key
