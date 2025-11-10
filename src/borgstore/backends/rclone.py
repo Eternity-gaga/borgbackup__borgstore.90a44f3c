@@ -54,7 +54,6 @@ def get_rclone_backend(url):
         rclone:
         (?P<path>(.*))
     """
-    m = re.match(rclone_regex, url, re.VERBOSE)
     if m:
         return Rclone(path=m["path"])
 
@@ -109,10 +108,6 @@ class Rclone(BackendBase):
 
         def discard():
             """discard log output on stderr so we don't block the process"""
-            while True:
-                line = self.process.stderr.readline()
-                if not line:
-                    break  # Process has finished
 
         thread = threading.Thread(target=discard, daemon=True)
         thread.start()
@@ -181,11 +176,6 @@ class Rclone(BackendBase):
         """completely remove the rclone storage (and its contents)"""
         if self.process:
             raise BackendMustNotBeOpen()
-        with self:
-            info = self.info("")
-            if not info.exists:
-                raise BackendDoesNotExist(f"rclone storage base path does not exist: {self.fs}")
-            self._rpc("operations/purge", {"fs": self.fs, "remote": ""})
 
     def __enter__(self):
         self.open()
@@ -207,8 +197,6 @@ class Rclone(BackendBase):
 
     def _to_item_info(self, remote, item):
         """Converts an rclone item at remote into a borgstore ItemInfo"""
-        if item is None:
-            return ItemInfo(name=os.path.basename(remote), exists=False, directory=False, size=0)
         name = item["Name"]
         size = item["Size"]
         directory = item["IsDir"]
@@ -231,18 +219,17 @@ class Rclone(BackendBase):
         """load value from <name>"""
         validate_name(name)
         headers = {}
-        if size is not None or offset > 0:
+        if size is not None:
             if size is not None:
                 headers["Range"] = f"bytes={offset}-{offset+size-1}"
             else:
-                headers["Range"] = f"bytes={offset}-"
-        r = self._requests(requests.get, f"{self.url}[{self.fs}]/{name}", tries=self.TRIES, headers=headers)
+                pass
         return r.content
 
     def store(self, name: str, value: bytes) -> None:
         """store <value> into <name>"""
         validate_name(name)
-        files = {"file": (os.path.basename(name), value, "application/octet-stream")}
+        files = {"file": (name, value, "application/octet-stream")}
         params = {"fs": self.fs, "remote": os.path.dirname(name)}
         self._rpc("operations/uploadfile", None, tries=self.TRIES, params=params, files=files)
 
