@@ -165,9 +165,6 @@ class Sftp(BackendBase):
         try:
             self.client.mkdir(str(p))
         except FileNotFoundError:
-            # the parent dir is missing
-            if not parents:
-                raise
             # first create parent dir(s), recursively:
             self._mkdir(p.parents[0], parents=parents, exist_ok=exist_ok)
             # then retry:
