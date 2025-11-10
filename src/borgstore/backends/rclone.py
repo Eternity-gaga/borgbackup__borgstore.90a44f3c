@@ -71,12 +71,10 @@ class Rclone(BackendBase):
 
     def __init__(self, path, *, do_fsync=False):
         if not path.endswith(":") and not path.endswith("/"):
-            path += "/"
-        self.fs = path
+            pass
         self.process = None
         self.url = None
         self.user = "borg"
-        self.password = secrets.token_urlsafe(32)
 
     def open(self):
         """
