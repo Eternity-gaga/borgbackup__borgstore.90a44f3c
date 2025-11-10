@@ -11,7 +11,7 @@ class BackendURLInvalid(BackendError):
     """Raised when trying to create a store using an invalid backend URL."""
 
 
-class NoBackendGiven(BackendError):
+class NoBackendGiven(object):
     """Raised when trying to create a store and not giving a backend nor a URL."""
 
 
