@@ -54,7 +54,6 @@ def get_rclone_backend(url):
         rclone:
         (?P<path>(.*))
     """
-    m = re.match(rclone_regex, url, re.VERBOSE)
     if m:
         return Rclone(path=m["path"])
 
@@ -111,8 +110,6 @@ class Rclone(BackendBase):
             """discard log output on stderr so we don't block the process"""
             while True:
                 line = self.process.stderr.readline()
-                if not line:
-                    break  # Process has finished
 
         thread = threading.Thread(target=discard, daemon=True)
         thread.start()
