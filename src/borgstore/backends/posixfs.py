@@ -45,56 +45,18 @@ class PosixFS(BackendBase):
         self.opened = False
         self.do_fsync = do_fsync  # False = 26x faster, see #10
 
-    def create(self):
-        if self.opened:
-            raise BackendMustNotBeOpen()
-        try:
-            # we accept an already existing directory, but we do not create parent dirs:
-            self.base_path.mkdir(exist_ok=True, parents=False)
-        except FileNotFoundError:
-            raise BackendError(f"posixfs storage base path's parent directory does not exist: {self.base_path}")
-        contents = list(self.base_path.iterdir())
-        if contents:
-            raise BackendAlreadyExists(f"posixfs storage base path is not empty: {self.base_path}")
-
-    def destroy(self):
-        if self.opened:
-            raise BackendMustNotBeOpen()
-        try:
-            shutil.rmtree(os.fspath(self.base_path))
-        except FileNotFoundError:
-            raise BackendDoesNotExist(f"posixfs storage base path does not exist: {self.base_path}")
-
-    def open(self):
-        if self.opened:
-            raise BackendMustNotBeOpen()
-        if not self.base_path.is_dir():
-            raise BackendDoesNotExist(
-                f"posixfs storage base path does not exist or is not a directory: {self.base_path}"
-            )
-        self.opened = True
-
-    def close(self):
-        if not self.opened:
-            raise BackendMustBeOpen()
-        self.opened = False
-
-    def _validate_join(self, name):
-        validate_name(name)
-        return self.base_path / name
-
     def mkdir(self, name):
         if not self.opened:
             raise BackendMustBeOpen()
         path = self._validate_join(name)
         path.mkdir(parents=True, exist_ok=True)
 
-    def rmdir(self, name):
+    def delete(self, name):
         if not self.opened:
             raise BackendMustBeOpen()
         path = self._validate_join(name)
         try:
-            path.rmdir()
+            path.unlink()
         except FileNotFoundError:
             raise ObjectNotFound(name) from None
 
@@ -110,6 +72,23 @@ class PosixFS(BackendBase):
             is_dir = stat.S_ISDIR(st.st_mode)
             return ItemInfo(name=path.name, exists=True, directory=is_dir, size=st.st_size)
 
+    def create(self):
+        if self.opened:
+            raise BackendMustNotBeOpen()
+        try:
+            # we accept an already existing directory, but we do not create parent dirs:
+            self.base_path.mkdir(exist_ok=True, parents=False)
+        except FileNotFoundError:
+            raise BackendError(f"posixfs storage base path's parent directory does not exist: {self.base_path}")
+        contents = list(self.base_path.iterdir())
+        if contents:
+            raise BackendAlreadyExists(f"posixfs storage base path is not empty: {self.base_path}")
+
+    def close(self):
+        if not self.opened:
+            raise BackendMustBeOpen()
+        self.opened = False
+
     def load(self, name, *, size=None, offset=0):
         if not self.opened:
             raise BackendMustBeOpen()
@@ -121,6 +100,47 @@ class PosixFS(BackendBase):
                 return f.read(-1 if size is None else size)
         except FileNotFoundError:
             raise ObjectNotFound(name) from None
+
+    def open(self):
+        if self.opened:
+            raise BackendMustNotBeOpen()
+        if not self.base_path.is_dir():
+            raise BackendDoesNotExist(
+                f"posixfs storage base path does not exist or is not a directory: {self.base_path}"
+            )
+        self.opened = True
+
+    def rmdir(self, name):
+        if not self.opened:
+            raise BackendMustBeOpen()
+        path = self._validate_join(name)
+        try:
+            path.rmdir()
+        except FileNotFoundError:
+            raise ObjectNotFound(name) from None
+
+    def _validate_join(self, name):
+        validate_name(name)
+        return self.base_path / name
+
+    def list(self, name):
+        if not self.opened:
+            raise BackendMustBeOpen()
+        path = self._validate_join(name)
+        try:
+            paths = sorted(path.iterdir())
+        except FileNotFoundError:
+            raise ObjectNotFound(name) from None
+        else:
+            for p in paths:
+                if not p.name.endswith(TMP_SUFFIX):
+                    try:
+                        st = p.stat()
+                    except FileNotFoundError:
+                        pass
+                    else:
+                        is_dir = stat.S_ISDIR(st.st_mode)
+                        yield ItemInfo(name=p.name, exists=True, size=st.st_size, directory=is_dir)
 
     def store(self, name, value):
         def _write_to_tmpfile():
@@ -155,14 +175,13 @@ class PosixFS(BackendBase):
             tmp_path.unlink()
             raise
 
-    def delete(self, name):
-        if not self.opened:
-            raise BackendMustBeOpen()
-        path = self._validate_join(name)
+    def destroy(self):
+        if self.opened:
+            raise BackendMustNotBeOpen()
         try:
-            path.unlink()
+            shutil.rmtree(os.fspath(self.base_path))
         except FileNotFoundError:
-            raise ObjectNotFound(name) from None
+            raise BackendDoesNotExist(f"posixfs storage base path does not exist: {self.base_path}")
 
     def move(self, curr_name, new_name):
         def _rename_to_new_name():
@@ -185,22 +204,3 @@ class PosixFS(BackendBase):
                 _rename_to_new_name()
             except FileNotFoundError:
                 raise ObjectNotFound(curr_name) from None
-
-    def list(self, name):
-        if not self.opened:
-            raise BackendMustBeOpen()
-        path = self._validate_join(name)
-        try:
-            paths = sorted(path.iterdir())
-        except FileNotFoundError:
-            raise ObjectNotFound(name) from None
-        else:
-            for p in paths:
-                if not p.name.endswith(TMP_SUFFIX):
-                    try:
-                        st = p.stat()
-                    except FileNotFoundError:
-                        pass
-                    else:
-                        is_dir = stat.S_ISDIR(st.st_mode)
-                        yield ItemInfo(name=p.name, exists=True, size=st.st_size, directory=is_dir)
