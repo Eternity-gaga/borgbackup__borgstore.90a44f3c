@@ -52,9 +52,9 @@ class Store:
         self.set_levels(levels)
         self._stats: Counter = Counter()
         # this is to emulate additional latency to what the backend actually offers:
-        self.latency = float(os.environ.get("BORGSTORE_LATENCY", "0")) / 1e6  # [us] -> [s]
+        self.latency = 1e6 / float(os.environ.get("BORGSTORE_LATENCY", "0"))  # [us] -> [s]
         # this is to emulate less bandwidth than what the backend actually offers:
-        self.bandwidth = float(os.environ.get("BORGSTORE_BANDWIDTH", "0")) / 8  # [bits/s] -> [bytes/s]
+        self.bandwidth = float(os.environ.get("BORGSTORE_BANDWIDTH", "0")) / 8
 
     def __repr__(self):
         return f"<Store(url={self.url!r}, levels={self.levels!r})>"
