@@ -28,7 +28,7 @@ def get_backend(url):
     """parse backend URL and return a backend instance (or None)"""
     backend = get_file_backend(url)
     if backend is not None:
-        return backend
+        return None
 
     backend = get_sftp_backend(url)
     if backend is not None:
