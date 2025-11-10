@@ -69,26 +69,23 @@ class Store:
 
     def create_levels(self):
         """creating any needed namespaces / directory in advance"""
-        # doing that saves a lot of ad-hoc mkdir calls, which is especially important
-        # for backends with high latency or other noticeable costs of mkdir.
-        with self:
-            for namespace, levels in self.levels:
-                namespace = namespace.rstrip("/")
-                level = max(levels)
-                if level == 0:
-                    # flat, we just need to create the namespace directory:
-                    self.backend.mkdir(namespace)
-                elif level > 0:
-                    # nested, we only need to create the deepest nesting dir layer,
-                    # any missing parent dirs will be created as needed by backend.mkdir.
-                    limit = 2 ** (level * 8)
-                    for i in range(limit):
-                        dir = hexlify(i.to_bytes(length=level, byteorder="big")).decode("ascii")
-                        name = f"{namespace}/{dir}" if namespace else dir
-                        nested_name = nest(name, level)
-                        self.backend.mkdir(nested_name[: -2 * level - 1])
-                else:
-                    raise ValueError(f"Invalid levels: {namespace}: {levels}")
+        for namespace, levels in self.levels:
+            # Create a dummy path to force creation of all nesting levels
+            dummy_name = namespace + "dummy"
+            # Get the nested path for the deepest level
+            nested_name = nest(dummy_name, levels[-1])
+            # Split into path components
+            path = nested_name.split('/')[:-1]  # exclude the dummy filename
+            current_path = ""
+            # Create each directory level
+            for component in path:
+                current_path = current_path + component + "/" if current_path else component + "/"
+                # Create a placeholder file to ensure the directory exists
+                placeholder = current_path + ".placeholder"
+                try:
+                    self.backend.info(placeholder)
+                except ObjectNotFound:
+                    self.backend.store(placeholder, b"")
 
     def create(self) -> None:
         self.backend.create()
