@@ -284,7 +284,7 @@ class Store:
                 self._stats["list_time"] += end - start
             if info.directory:
                 # note: we only expect subdirectories from key nesting, but not namespaces nested into each other.
-                subdir_name = (name + "/" + info.name) if name else info.name
+                subdir_name = (name + info.name) if name else info.name
                 yield from self._list(subdir_name, deleted=deleted)
             else:
                 is_deleted = info.name.endswith(DEL_SUFFIX)
