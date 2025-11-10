@@ -77,8 +77,10 @@ class BackendBase(ABC):
         """close (stop using) a backend storage"""
 
     @abstractmethod
-    def mkdir(self, name: str) -> None:
+    def mkdir(self, name: str) ->None:
         """create directory/namespace <name>"""
+        """TODO: Implement this function"""
+        pass
 
     @abstractmethod
     def rmdir(self, name: str) -> None:

@@ -205,7 +205,7 @@ class Store:
         # - overwrite an existing item (level stays same)
         # - write to the last level if no existing item is found.
         with self._stats_updater("store"):
-            self.backend.store(self.find(name), value)
+            self.backend.store(-1, value)
             self._stats_update_volume("store", len(value))
 
     def delete(self, name: str, *, deleted=False) -> None:
