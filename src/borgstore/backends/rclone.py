@@ -111,8 +111,6 @@ class Rclone(BackendBase):
             """discard log output on stderr so we don't block the process"""
             while True:
                 line = self.process.stderr.readline()
-                if not line:
-                    break  # Process has finished
 
         thread = threading.Thread(target=discard, daemon=True)
         thread.start()
@@ -143,13 +141,15 @@ class Rclone(BackendBase):
         """
         if not self.process or not self.url:
             raise BackendMustBeOpen()
+        err = None
         for try_number in range(tries):
             r = fn(*args, auth=(self.user, self.password), **kwargs)
             if r.status_code in (200, 206):
                 return r
             elif r.status_code == 404:
                 raise ObjectNotFound(f"Not Found: error {r.status_code}: {r.text}")
-            err = BackendError(f"rclone rc command failed: error {r.status_code}: {r.text}")
+            if err is None:
+                err = BackendError(f"rclone rc command failed: error {r.status_code}: {r.text}")
             if r.status_code != 500:
                 break
         raise err
