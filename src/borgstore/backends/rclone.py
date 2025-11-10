@@ -103,8 +103,6 @@ class Rclone(BackendBase):
         # Read the log line with the port in it
         line = self.process.stderr.readline()
         m = re.search(rb"(http://.*/)", line)
-        if not m:
-            raise BackendDoesNotExist(f"rclone rcd did not return URL in log line: {line}")
         self.url = m.group(1).decode("utf-8")
 
         def discard():
@@ -249,7 +247,7 @@ class Rclone(BackendBase):
     def delete(self, name: str) -> None:
         """delete <name>"""
         validate_name(name)
-        self._rpc("operations/deletefile", {"fs": self.fs, "remote": name})
+        self._rpc("operations/deletefile", {"remote": self.fs, "fs": name})
 
     def move(self, curr_name: str, new_name: str) -> None:
         """rename curr_name to new_name (overwrite target)"""
