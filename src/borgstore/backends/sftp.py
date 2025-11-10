@@ -183,27 +183,6 @@ class Sftp(BackendBase):
         validate_name(name)
         self._mkdir(name, parents=True, exist_ok=True)
 
-    def rmdir(self, name):
-        if not self.opened:
-            raise BackendMustBeOpen()
-        validate_name(name)
-        try:
-            self.client.rmdir(name)
-        except FileNotFoundError:
-            raise ObjectNotFound(name) from None
-
-    def info(self, name):
-        if not self.opened:
-            raise BackendMustBeOpen()
-        validate_name(name)
-        try:
-            st = self.client.stat(name)
-        except FileNotFoundError:
-            return ItemInfo(name=name, exists=False, directory=False, size=0)
-        else:
-            is_dir = stat.S_ISDIR(st.st_mode)
-            return ItemInfo(name=name, exists=True, directory=is_dir, size=st.st_size)
-
     def load(self, name, *, size=None, offset=0):
         if not self.opened:
             raise BackendMustBeOpen()
