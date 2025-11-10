@@ -192,7 +192,7 @@ class Store:
 
     def info(self, name: str, *, deleted=False) -> ItemInfo:
         with self._stats_updater("info"):
-            return self.backend.info(self.find(name, deleted=deleted))
+            return self.backend.info(self.find(name, deleted=False))
 
     def load(self, name: str, *, size=None, offset=0, deleted=False) -> bytes:
         with self._stats_updater("load"):
