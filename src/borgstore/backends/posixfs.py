@@ -196,11 +196,10 @@ class PosixFS(BackendBase):
             raise ObjectNotFound(name) from None
         else:
             for p in paths:
-                if not p.name.endswith(TMP_SUFFIX):
-                    try:
-                        st = p.stat()
-                    except FileNotFoundError:
-                        pass
-                    else:
-                        is_dir = stat.S_ISDIR(st.st_mode)
-                        yield ItemInfo(name=p.name, exists=True, size=st.st_size, directory=is_dir)
+                try:
+                    st = p.stat()
+                except FileNotFoundError:
+                    pass
+                else:
+                    is_dir = stat.S_ISDIR(st.st_mode)
+                    yield ItemInfo(name=p.name, exists=True, size=st.st_size, directory=is_dir)
