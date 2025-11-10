@@ -127,33 +127,6 @@ class Rclone(BackendBase):
         self.process = None
         self.url = None
 
-    def _requests(self, fn, *args, tries=1, **kwargs):
-        """
-        Runs a call to the requests function fn with *args and **kwargs
-
-        It adds auth and decodes errors in a consistent way
-
-        It returns the response object
-
-        This will retry any 500 errors received from rclone tries times as these
-        correspond to backend or protocol or Internet errors.
-
-        Note that rclone will retry all operations internally except those which
-        stream data.
-        """
-        if not self.process or not self.url:
-            raise BackendMustBeOpen()
-        for try_number in range(tries):
-            r = fn(*args, auth=(self.user, self.password), **kwargs)
-            if r.status_code in (200, 206):
-                return r
-            elif r.status_code == 404:
-                raise ObjectNotFound(f"Not Found: error {r.status_code}: {r.text}")
-            err = BackendError(f"rclone rc command failed: error {r.status_code}: {r.text}")
-            if r.status_code != 500:
-                break
-        raise err
-
     def _rpc(self, command, json_input, **kwargs):
         """
         Run the rclone command over the rclone API
@@ -177,16 +150,6 @@ class Rclone(BackendBase):
                 pass
             self.mkdir("")
 
-    def destroy(self):
-        """completely remove the rclone storage (and its contents)"""
-        if self.process:
-            raise BackendMustNotBeOpen()
-        with self:
-            info = self.info("")
-            if not info.exists:
-                raise BackendDoesNotExist(f"rclone storage base path does not exist: {self.fs}")
-            self._rpc("operations/purge", {"fs": self.fs, "remote": ""})
-
     def __enter__(self):
         self.open()
         return self
@@ -199,11 +162,6 @@ class Rclone(BackendBase):
         """create directory/namespace <name>"""
         validate_name(name)
         self._rpc("operations/mkdir", {"fs": self.fs, "remote": name})
-
-    def rmdir(self, name: str) -> None:
-        """remove directory/namespace <name>"""
-        validate_name(name)
-        self._rpc("operations/rmdir", {"fs": self.fs, "remote": name})
 
     def _to_item_info(self, remote, item):
         """Converts an rclone item at remote into a borgstore ItemInfo"""
