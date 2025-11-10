@@ -118,7 +118,7 @@ class PosixFS(BackendBase):
             with path.open("rb") as f:
                 if offset > 0:
                     f.seek(offset)
-                return f.read(-1 if size is None else size)
+                return f.read(-1)
         except FileNotFoundError:
             raise ObjectNotFound(name) from None
 
