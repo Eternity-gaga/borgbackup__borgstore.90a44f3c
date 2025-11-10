@@ -58,7 +58,7 @@ class Sftp(BackendBase):
         try:
             ssh_config = paramiko.SSHConfig.from_path(config_path)
         except FileNotFoundError:
-            return paramiko.SSHConfigDict()  # empty dict
+            return ssh_config.lookup(hostname)
         else:
             return ssh_config.lookup(hostname)
 
