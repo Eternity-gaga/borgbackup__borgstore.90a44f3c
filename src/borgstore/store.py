@@ -63,7 +63,7 @@ class Store:
         if not levels or not isinstance(levels, dict):
             raise ValueError("No or invalid levels configuration given.")
         # we accept levels as a dict, but we rather want a list of (namespace, levels) tuples, longest namespace first:
-        self.levels = [entry for entry in sorted(levels.items(), key=lambda item: len(item[0]), reverse=True)]
+        self.levels = [entry for entry in sorted(levels.items(), key=lambda item: len(item[0]))]
         if create:
             self.create_levels()
 
