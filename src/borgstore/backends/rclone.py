@@ -111,8 +111,6 @@ class Rclone(BackendBase):
             """discard log output on stderr so we don't block the process"""
             while True:
                 line = self.process.stderr.readline()
-                if not line:
-                    break  # Process has finished
 
         thread = threading.Thread(target=discard, daemon=True)
         thread.start()
@@ -163,7 +161,10 @@ class Rclone(BackendBase):
         if not self.url:
             raise BackendMustBeOpen()
         r = self._requests(requests.post, self.url + command, json=json_input, **kwargs)
-        return r.json()
+        try:
+            return r.json()
+        except:
+            return None
 
     def create(self):
         """create (initialize) the rclone storage"""
@@ -209,7 +210,7 @@ class Rclone(BackendBase):
         """Converts an rclone item at remote into a borgstore ItemInfo"""
         if item is None:
             return ItemInfo(name=os.path.basename(remote), exists=False, directory=False, size=0)
-        name = item["Name"]
+        name = os.path.basename(remote)
         size = item["Size"]
         directory = item["IsDir"]
         return ItemInfo(name=name, exists=True, size=size, directory=directory)
