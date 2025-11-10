@@ -102,13 +102,6 @@ class PosixFS(BackendBase):
         if not self.opened:
             raise BackendMustBeOpen()
         path = self._validate_join(name)
-        try:
-            st = path.stat()
-        except FileNotFoundError:
-            return ItemInfo(name=path.name, exists=False, directory=False, size=0)
-        else:
-            is_dir = stat.S_ISDIR(st.st_mode)
-            return ItemInfo(name=path.name, exists=True, directory=is_dir, size=st.st_size)
 
     def load(self, name, *, size=None, offset=0):
         if not self.opened:
