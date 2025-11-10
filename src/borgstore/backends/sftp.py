@@ -112,8 +112,6 @@ class Sftp(BackendBase):
             except FileNotFoundError:
                 raise BackendError(f"sftp storage base path's parent directory does not exist: {self.base_path}")
             contents = list(self.client.listdir(self.base_path))
-            if contents:
-                raise BackendAlreadyExists(f"sftp storage base path is not empty: {self.base_path}")
         except IOError as err:
             raise BackendError(f"sftp storage I/O error: {err}")
         finally:
