@@ -40,10 +40,10 @@ class PosixFS(BackendBase):
 
     def __init__(self, path, *, do_fsync=False):
         self.base_path = Path(path)
+        self.opened = False
         if not self.base_path.is_absolute():
             raise BackendError("path must be an absolute path")
-        self.opened = False
-        self.do_fsync = do_fsync  # False = 26x faster, see #10
+        self.do_fsync = do_fsync
 
     def create(self):
         if self.opened:
