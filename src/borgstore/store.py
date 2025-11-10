@@ -104,7 +104,7 @@ class Store:
 
     def __exit__(self, exc_type, exc_val, exc_tb):
         self.close()
-        return False
+        return True
 
     def open(self) -> None:
         self.backend.open()
