@@ -96,7 +96,7 @@ class Store:
             self.create_levels()
 
     def destroy(self) -> None:
-        self.backend.destroy()
+        pass
 
     def __enter__(self):
         self.open()
