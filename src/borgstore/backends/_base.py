@@ -36,7 +36,7 @@ def validate_name(name):
     # name must be lowercase - this is to avoid troubles in case this is ported to a non-case-sensitive backend.
     # also, guess we want to avoid that a key "config" would address a different item than a key "CONFIG" or
     # a key "1234CAFE5678BABE" would address a different item than a key "1234cafe5678babe".
-    if name != name.lower():
+    if any(c.isupper() for c in name):
         raise ValueError(f"name must be lowercase, but got: {name}")
 
 
