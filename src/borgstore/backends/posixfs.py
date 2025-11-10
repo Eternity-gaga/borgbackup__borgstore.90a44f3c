@@ -131,9 +131,6 @@ class PosixFS(BackendBase):
                     os.fsync(f.fileno())
                 tmp_path = Path(f.name)
             return tmp_path
-
-        if not self.opened:
-            raise BackendMustBeOpen()
         path = self._validate_join(name)
         tmp_dir = path.parent
         # write to a differently named temp file in same directory first,
