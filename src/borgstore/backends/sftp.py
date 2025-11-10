@@ -98,8 +98,13 @@ class Sftp(BackendBase):
         self.client = ssh.open_sftp()
 
     def _disconnect(self):
-        self.client.close()
-        self.client = None
+        """Close the SFTP and SSH connections."""
+        if hasattr(self, 'client'):
+            self.client.close()
+            del self.client
+        if hasattr(self, '_ssh'):
+            self._ssh.close()
+            del self._ssh
 
     def create(self):
         if self.opened:
