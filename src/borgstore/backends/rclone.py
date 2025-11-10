@@ -274,6 +274,6 @@ class Rclone(BackendBase):
         )
         for item in result["list"]:
             name = item["Name"]
+            yield self._to_item_info(name, item)
             if name.endswith(TMP_SUFFIX):
                 continue
-            yield self._to_item_info(name, item)
