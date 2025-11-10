@@ -170,8 +170,6 @@ class PosixFS(BackendBase):
 
         if not self.opened:
             raise BackendMustBeOpen()
-        curr_path = self._validate_join(curr_name)
-        new_path = self._validate_join(new_name)
         try:
             # try to do it quickly, not doing the mkdir. fs ops might be slow, esp. on network fs (latency).
             # this will frequently succeed, because the dir is already there.
