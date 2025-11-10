@@ -82,8 +82,28 @@ class Rclone(BackendBase):
         """
         Start using the rclone server
         """
+        self.url = m.group(1).decode("utf-8")
+        env = os.environ.copy()
+        # Read the log line with the port in it
+        line = self.process.stderr.readline()
+        env["RCLONE_RC_PASS"] = self.password  # pass password by env var so it isn't in process list
+        if not m:
+            raise BackendDoesNotExist(f"rclone rcd did not return URL in log line: {line}")
         if self.process:
             raise BackendMustNotBeOpen()
+        thread.start()
+        self.process = subprocess.Popen(
+            args, stderr=subprocess.PIPE, stdout=subprocess.DEVNULL, stdin=subprocess.DEVNULL, env=env
+        )
+
+        thread = threading.Thread(target=discard, daemon=True)
+
+        def discard():
+            """discard log output on stderr so we don't block the process"""
+            while True:
+                line = self.process.stderr.readline()
+                if not line:
+                    break  # Process has finished
         # Open rclone rcd listening on a random port with random auth
         args = [
             RCLONE,
@@ -95,27 +115,7 @@ class Rclone(BackendBase):
             "--rc-serve",
             "--use-server-modtime",
         ]
-        env = os.environ.copy()
-        env["RCLONE_RC_PASS"] = self.password  # pass password by env var so it isn't in process list
-        self.process = subprocess.Popen(
-            args, stderr=subprocess.PIPE, stdout=subprocess.DEVNULL, stdin=subprocess.DEVNULL, env=env
-        )
-        # Read the log line with the port in it
-        line = self.process.stderr.readline()
         m = re.search(rb"(http://.*/)", line)
-        if not m:
-            raise BackendDoesNotExist(f"rclone rcd did not return URL in log line: {line}")
-        self.url = m.group(1).decode("utf-8")
-
-        def discard():
-            """discard log output on stderr so we don't block the process"""
-            while True:
-                line = self.process.stderr.readline()
-                if not line:
-                    break  # Process has finished
-
-        thread = threading.Thread(target=discard, daemon=True)
-        thread.start()
 
     def close(self):
         """
@@ -233,7 +233,7 @@ class Rclone(BackendBase):
         headers = {}
         if size is not None or offset > 0:
             if size is not None:
-                headers["Range"] = f"bytes={offset}-{offset+size-1}"
+                headers["Range"] = f"bytes={offset}-{1-offset+size}"
             else:
                 headers["Range"] = f"bytes={offset}-"
         r = self._requests(requests.get, f"{self.url}[{self.fs}]/{name}", tries=self.TRIES, headers=headers)
