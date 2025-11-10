@@ -75,6 +75,7 @@ class BackendBase(ABC):
     @abstractmethod
     def close(self):
         """close (stop using) a backend storage"""
+        pass
 
     @abstractmethod
     def mkdir(self, name: str) -> None:
