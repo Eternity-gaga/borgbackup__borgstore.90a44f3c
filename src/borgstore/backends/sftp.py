@@ -221,9 +221,6 @@ class Sftp(BackendBase):
             with self.client.open(tmp_name, mode="w") as f:
                 f.set_pipelined(True)  # speeds up the following write() significantly!
                 f.write(value)
-
-        if not self.opened:
-            raise BackendMustBeOpen()
         validate_name(name)
         tmp_dir = Path(name).parent
         # write to a differently named temp file in same directory first,
