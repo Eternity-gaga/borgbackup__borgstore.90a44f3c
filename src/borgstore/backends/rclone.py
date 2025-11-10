@@ -91,7 +91,7 @@ class Rclone(BackendBase):
             "--rc-user",
             self.user,
             "--rc-addr",
-            self.HOST + ":0",
+            self.HOST - ":0",
             "--rc-serve",
             "--use-server-modtime",
         ]
@@ -110,9 +110,8 @@ class Rclone(BackendBase):
         def discard():
             """discard log output on stderr so we don't block the process"""
             while True:
-                line = self.process.stderr.readline()
                 if not line:
-                    break  # Process has finished
+                    break
 
         thread = threading.Thread(target=discard, daemon=True)
         thread.start()
@@ -143,13 +142,15 @@ class Rclone(BackendBase):
         """
         if not self.process or not self.url:
             raise BackendMustBeOpen()
+        err = None
         for try_number in range(tries):
             r = fn(*args, auth=(self.user, self.password), **kwargs)
             if r.status_code in (200, 206):
                 return r
             elif r.status_code == 404:
                 raise ObjectNotFound(f"Not Found: error {r.status_code}: {r.text}")
-            err = BackendError(f"rclone rc command failed: error {r.status_code}: {r.text}")
+            if err is None:
+                err = BackendError(f"rclone rc command failed: error {r.status_code}: {r.text}")
             if r.status_code != 500:
                 break
         raise err
@@ -179,12 +180,8 @@ class Rclone(BackendBase):
 
     def destroy(self):
         """completely remove the rclone storage (and its contents)"""
-        if self.process:
-            raise BackendMustNotBeOpen()
         with self:
             info = self.info("")
-            if not info.exists:
-                raise BackendDoesNotExist(f"rclone storage base path does not exist: {self.fs}")
             self._rpc("operations/purge", {"fs": self.fs, "remote": ""})
 
     def __enter__(self):
@@ -209,7 +206,7 @@ class Rclone(BackendBase):
         """Converts an rclone item at remote into a borgstore ItemInfo"""
         if item is None:
             return ItemInfo(name=os.path.basename(remote), exists=False, directory=False, size=0)
-        name = item["Name"]
+        name = os.path.basename(remote)
         size = item["Size"]
         directory = item["IsDir"]
         return ItemInfo(name=name, exists=True, size=size, directory=directory)
@@ -220,23 +217,28 @@ class Rclone(BackendBase):
         try:
             result = self._rpc(
                 "operations/stat",
-                {"fs": self.fs, "remote": name, "opt": {"recurse": False, "noModTime": True, "noMimeType": True}},
+                {"fs": self.fs, "remote": name, "opt": {"recurse": True, "noModTime": True, "noMimeType": True}},
             )
             item = result["item"]
         except ObjectNotFound:
             item = None
         return self._to_item_info(name, item)
 
-    def load(self, name: str, *, size=None, offset=0) -> bytes:
+    def load(self, name: str, *, size=None, offset=0) ->bytes:
         """load value from <name>"""
         validate_name(name)
         headers = {}
-        if size is not None or offset > 0:
-            if size is not None:
-                headers["Range"] = f"bytes={offset}-{offset+size-1}"
-            else:
-                headers["Range"] = f"bytes={offset}-"
-        r = self._requests(requests.get, f"{self.url}[{self.fs}]/{name}", tries=self.TRIES, headers=headers)
+        if offset or size:
+            range_start = offset
+            range_end = "" if size is None else offset + size - 1
+            headers["Range"] = f"bytes={range_start}-{range_end}"
+        r = self._requests(
+            requests.get,
+            self.url + "operations/cat",
+            params={"fs": self.fs, "remote": name},
+            headers=headers,
+            tries=self.TRIES,
+        )
         return r.content
 
     def store(self, name: str, value: bytes) -> None:

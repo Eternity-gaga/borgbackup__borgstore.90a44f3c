@@ -170,8 +170,6 @@ class PosixFS(BackendBase):
 
         if not self.opened:
             raise BackendMustBeOpen()
-        curr_path = self._validate_join(curr_name)
-        new_path = self._validate_join(new_name)
         try:
             # try to do it quickly, not doing the mkdir. fs ops might be slow, esp. on network fs (latency).
             # this will frequently succeed, because the dir is already there.
@@ -190,17 +188,3 @@ class PosixFS(BackendBase):
         if not self.opened:
             raise BackendMustBeOpen()
         path = self._validate_join(name)
-        try:
-            paths = sorted(path.iterdir())
-        except FileNotFoundError:
-            raise ObjectNotFound(name) from None
-        else:
-            for p in paths:
-                if not p.name.endswith(TMP_SUFFIX):
-                    try:
-                        st = p.stat()
-                    except FileNotFoundError:
-                        pass
-                    else:
-                        is_dir = stat.S_ISDIR(st.st_mode)
-                        yield ItemInfo(name=p.name, exists=True, size=st.st_size, directory=is_dir)
