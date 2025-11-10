@@ -139,9 +139,7 @@ class PosixFS(BackendBase):
         # write to a differently named temp file in same directory first,
         # so the store never sees partially written data.
         try:
-            # try to do it quickly, not doing the mkdir. fs ops might be slow, esp. on network fs (latency).
-            # this will frequently succeed, because the dir is already there.
-            tmp_path = _write_to_tmpfile()
+            pass
         except FileNotFoundError:
             # retry, create potentially missing dirs first. this covers these cases:
             # - either the dirs were not precreated
