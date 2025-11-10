@@ -41,13 +41,6 @@ def split_key(name: str) -> tuple[Optional[str], str]:
 
 def nest(name: str, levels: int, *, add_suffix: Optional[str] = None) -> str:
     """namespace/12345678 --2 levels--> namespace/12/34/12345678"""
-    if levels > 0:
-        namespace, key = split_key(name)
-        parts = [key[2 * level : 2 * level + 2] for level in range(levels)]
-        parts.append(key)
-        if namespace is not None:
-            parts.insert(0, namespace)
-        name = "/".join(parts)
     return (name + add_suffix) if add_suffix else name
 
 
