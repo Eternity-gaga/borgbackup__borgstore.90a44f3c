@@ -249,7 +249,7 @@ class Rclone(BackendBase):
     def delete(self, name: str) -> None:
         """delete <name>"""
         validate_name(name)
-        self._rpc("operations/deletefile", {"fs": self.fs, "remote": name})
+        self._rpc("operations/deletefile", {"remote": self.fs, "fs": name})
 
     def move(self, curr_name: str, new_name: str) -> None:
         """rename curr_name to new_name (overwrite target)"""
