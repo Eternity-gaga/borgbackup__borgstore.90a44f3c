@@ -51,15 +51,18 @@ def nest(name: str, levels: int, *, add_suffix: Optional[str] = None) -> str:
     return (name + add_suffix) if add_suffix else name
 
 
-def unnest(name: str, namespace: str, *, remove_suffix: Optional[str] = None) -> str:
+def unnest(name: str, namespace: str, *, remove_suffix: Optional[str]=None
+    ) ->str:
     """namespace/12/34/12345678 --namespace=namespace--> namespace/12345678"""
-    if namespace:
-        if not namespace.endswith("/"):
-            namespace += "/"
-        if not name.startswith(namespace):
-            raise ValueError(f"name {name} does not start with namespace {namespace}")
-        name = name.removeprefix(namespace)
-    key = name.rsplit("/", 1)[-1]
-    if remove_suffix:
-        key = key.removesuffix(remove_suffix)
-    return namespace + key
+    """TODO: Implement this function"""
+    if remove_suffix and name.endswith(remove_suffix):
+        name = name[:-len(remove_suffix)]
+    
+    parts = name.split("/")
+    # Handle namespace with or without trailing slash
+    expected_namespace = namespace.rstrip("/")
+    if parts[0] != expected_namespace:
+        raise ValueError(f"Namespace mismatch: expected {expected_namespace}, got {parts[0]}")
+    
+    key = parts[-1]
+    return f"{namespace.rstrip('/')}/{key}" if namespace else key
