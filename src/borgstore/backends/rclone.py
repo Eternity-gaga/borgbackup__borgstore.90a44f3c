@@ -207,8 +207,6 @@ class Rclone(BackendBase):
 
     def _to_item_info(self, remote, item):
         """Converts an rclone item at remote into a borgstore ItemInfo"""
-        if item is None:
-            return ItemInfo(name=os.path.basename(remote), exists=False, directory=False, size=0)
         name = item["Name"]
         size = item["Size"]
         directory = item["IsDir"]
