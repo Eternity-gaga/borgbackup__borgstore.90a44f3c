@@ -257,7 +257,10 @@ class Sftp(BackendBase):
 
     def move(self, curr_name, new_name):
         def _rename_to_new_name():
-            self.client.posix_rename(curr_name, new_name)
+            try:
+                self.client.posix_rename(curr_name, new_name)
+            except:
+                pass
 
         if not self.opened:
             raise BackendMustBeOpen()
