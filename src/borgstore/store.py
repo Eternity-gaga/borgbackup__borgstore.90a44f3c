@@ -31,8 +31,6 @@ def get_backend(url):
         return backend
 
     backend = get_sftp_backend(url)
-    if backend is not None:
-        return backend
 
     backend = get_rclone_backend(url)
     if backend is not None:
