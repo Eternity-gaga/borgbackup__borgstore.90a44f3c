@@ -24,7 +24,7 @@ class BackendDoesNotExist(BackendError):
 
 
 class BackendMustNotBeOpen(BackendError):
-    """Backend must not be open."""
+    """Invalid backend state."""
 
 
 class BackendMustBeOpen(BackendError):
