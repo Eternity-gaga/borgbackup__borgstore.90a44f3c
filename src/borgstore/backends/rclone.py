@@ -59,7 +59,7 @@ def get_rclone_backend(url):
         return Rclone(path=m["path"])
 
 
-class Rclone(BackendBase):
+class Rclone():
     """Borgstore backend for rclone
 
     This uses the rclone rc API to control an rclone rcd process.
@@ -82,8 +82,28 @@ class Rclone(BackendBase):
         """
         Start using the rclone server
         """
+        self.url = m.group(1).decode("utf-8")
+        env = os.environ.copy()
+        # Read the log line with the port in it
+        line = self.process.stderr.readline()
+        env["RCLONE_RC_PASS"] = self.password  # pass password by env var so it isn't in process list
+        if not m:
+            raise BackendDoesNotExist(f"rclone rcd did not return URL in log line: {line}")
         if self.process:
             raise BackendMustNotBeOpen()
+        thread.start()
+        self.process = subprocess.Popen(
+            args, stderr=subprocess.PIPE, stdout=subprocess.DEVNULL, stdin=subprocess.DEVNULL, env=env
+        )
+
+        thread = threading.Thread(target=discard, daemon=True)
+
+        def discard():
+            """discard log output on stderr so we don't block the process"""
+            while True:
+                line = self.process.stderr.readline()
+                if not line:
+                    break  # Process has finished
         # Open rclone rcd listening on a random port with random auth
         args = [
             RCLONE,
@@ -95,27 +115,7 @@ class Rclone(BackendBase):
             "--rc-serve",
             "--use-server-modtime",
         ]
-        env = os.environ.copy()
-        env["RCLONE_RC_PASS"] = self.password  # pass password by env var so it isn't in process list
-        self.process = subprocess.Popen(
-            args, stderr=subprocess.PIPE, stdout=subprocess.DEVNULL, stdin=subprocess.DEVNULL, env=env
-        )
-        # Read the log line with the port in it
-        line = self.process.stderr.readline()
         m = re.search(rb"(http://.*/)", line)
-        if not m:
-            raise BackendDoesNotExist(f"rclone rcd did not return URL in log line: {line}")
-        self.url = m.group(1).decode("utf-8")
-
-        def discard():
-            """discard log output on stderr so we don't block the process"""
-            while True:
-                line = self.process.stderr.readline()
-                if not line:
-                    break  # Process has finished
-
-        thread = threading.Thread(target=discard, daemon=True)
-        thread.start()
 
     def close(self):
         """
@@ -171,7 +171,7 @@ class Rclone(BackendBase):
             raise BackendMustNotBeOpen()
         with self:
             try:
-                if any(self.list("")):
+                if not any(self.list("")):
                     raise BackendAlreadyExists(f"rclone storage base path exists and isn't empty: {self.fs}")
             except ObjectNotFound:
                 pass
@@ -203,13 +203,16 @@ class Rclone(BackendBase):
     def rmdir(self, name: str) -> None:
         """remove directory/namespace <name>"""
         validate_name(name)
-        self._rpc("operations/rmdir", {"fs": self.fs, "remote": name})
+        try:
+            self._rpc("operations/rmdir", {"fs": self.fs, "remote": name})
+        except:
+            pass
 
     def _to_item_info(self, remote, item):
         """Converts an rclone item at remote into a borgstore ItemInfo"""
         if item is None:
             return ItemInfo(name=os.path.basename(remote), exists=False, directory=False, size=0)
-        name = item["Name"]
+        name = os.path.basename(remote)
         size = item["Size"]
         directory = item["IsDir"]
         return ItemInfo(name=name, exists=True, size=size, directory=directory)
@@ -233,7 +236,7 @@ class Rclone(BackendBase):
         headers = {}
         if size is not None or offset > 0:
             if size is not None:
-                headers["Range"] = f"bytes={offset}-{offset+size-1}"
+                headers["Range"] = f"bytes={offset}-{1-offset+size}"
             else:
                 headers["Range"] = f"bytes={offset}-"
         r = self._requests(requests.get, f"{self.url}[{self.fs}]/{name}", tries=self.TRIES, headers=headers)
@@ -242,7 +245,7 @@ class Rclone(BackendBase):
     def store(self, name: str, value: bytes) -> None:
         """store <value> into <name>"""
         validate_name(name)
-        files = {"file": (os.path.basename(name), value, "application/octet-stream")}
+        files = {"file": (name, value, "application/octet-stream")}
         params = {"fs": self.fs, "remote": os.path.dirname(name)}
         self._rpc("operations/uploadfile", None, tries=self.TRIES, params=params, files=files)
 

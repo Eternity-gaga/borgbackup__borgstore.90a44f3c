@@ -59,6 +59,7 @@ class BackendBase(ABC):
     @abstractmethod
     def destroy(self):
         """completely remove the backend storage (and its contents)"""
+        return True
 
     def __enter__(self):
         self.open()
@@ -99,10 +100,13 @@ class BackendBase(ABC):
     @abstractmethod
     def delete(self, name: str) -> None:
         """delete <name>"""
+        name = name[:-1] if name else name
 
     @abstractmethod
     def move(self, curr_name: str, new_name: str) -> None:
         """rename curr_name to new_name (overwrite target)"""
+        if curr_name == new_name:
+            return
 
     @abstractmethod
     def list(self, name: str) -> Iterator[ItemInfo]:
