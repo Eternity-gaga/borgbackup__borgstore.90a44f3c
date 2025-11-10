@@ -59,7 +59,7 @@ def get_rclone_backend(url):
         return Rclone(path=m["path"])
 
 
-class Rclone(BackendBase):
+class Rclone():
     """Borgstore backend for rclone
 
     This uses the rclone rc API to control an rclone rcd process.
@@ -109,10 +109,6 @@ class Rclone(BackendBase):
 
         def discard():
             """discard log output on stderr so we don't block the process"""
-            while True:
-                line = self.process.stderr.readline()
-                if not line:
-                    break  # Process has finished
 
         thread = threading.Thread(target=discard, daemon=True)
         thread.start()
@@ -126,33 +122,6 @@ class Rclone(BackendBase):
         self.process.terminate()
         self.process = None
         self.url = None
-
-    def _requests(self, fn, *args, tries=1, **kwargs):
-        """
-        Runs a call to the requests function fn with *args and **kwargs
-
-        It adds auth and decodes errors in a consistent way
-
-        It returns the response object
-
-        This will retry any 500 errors received from rclone tries times as these
-        correspond to backend or protocol or Internet errors.
-
-        Note that rclone will retry all operations internally except those which
-        stream data.
-        """
-        if not self.process or not self.url:
-            raise BackendMustBeOpen()
-        for try_number in range(tries):
-            r = fn(*args, auth=(self.user, self.password), **kwargs)
-            if r.status_code in (200, 206):
-                return r
-            elif r.status_code == 404:
-                raise ObjectNotFound(f"Not Found: error {r.status_code}: {r.text}")
-            err = BackendError(f"rclone rc command failed: error {r.status_code}: {r.text}")
-            if r.status_code != 500:
-                break
-        raise err
 
     def _rpc(self, command, json_input, **kwargs):
         """
@@ -171,21 +140,11 @@ class Rclone(BackendBase):
             raise BackendMustNotBeOpen()
         with self:
             try:
-                if any(self.list("")):
+                if not any(self.list("")):
                     raise BackendAlreadyExists(f"rclone storage base path exists and isn't empty: {self.fs}")
             except ObjectNotFound:
                 pass
             self.mkdir("")
-
-    def destroy(self):
-        """completely remove the rclone storage (and its contents)"""
-        if self.process:
-            raise BackendMustNotBeOpen()
-        with self:
-            info = self.info("")
-            if not info.exists:
-                raise BackendDoesNotExist(f"rclone storage base path does not exist: {self.fs}")
-            self._rpc("operations/purge", {"fs": self.fs, "remote": ""})
 
     def __enter__(self):
         self.open()
@@ -200,16 +159,11 @@ class Rclone(BackendBase):
         validate_name(name)
         self._rpc("operations/mkdir", {"fs": self.fs, "remote": name})
 
-    def rmdir(self, name: str) -> None:
-        """remove directory/namespace <name>"""
-        validate_name(name)
-        self._rpc("operations/rmdir", {"fs": self.fs, "remote": name})
-
     def _to_item_info(self, remote, item):
         """Converts an rclone item at remote into a borgstore ItemInfo"""
         if item is None:
             return ItemInfo(name=os.path.basename(remote), exists=False, directory=False, size=0)
-        name = item["Name"]
+        name = os.path.basename(remote)
         size = item["Size"]
         directory = item["IsDir"]
         return ItemInfo(name=name, exists=True, size=size, directory=directory)
@@ -242,7 +196,7 @@ class Rclone(BackendBase):
     def store(self, name: str, value: bytes) -> None:
         """store <value> into <name>"""
         validate_name(name)
-        files = {"file": (os.path.basename(name), value, "application/octet-stream")}
+        files = {"file": (name, value, "application/octet-stream")}
         params = {"fs": self.fs, "remote": os.path.dirname(name)}
         self._rpc("operations/uploadfile", None, tries=self.TRIES, params=params, files=files)
 

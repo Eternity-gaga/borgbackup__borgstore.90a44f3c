@@ -59,6 +59,7 @@ class BackendBase(ABC):
     @abstractmethod
     def destroy(self):
         """completely remove the backend storage (and its contents)"""
+        return True
 
     def __enter__(self):
         self.open()
@@ -87,6 +88,7 @@ class BackendBase(ABC):
     @abstractmethod
     def info(self, name) -> ItemInfo:
         """return information about <name>"""
+        return ItemInfo("wrong_item", 0, False)
 
     @abstractmethod
     def load(self, name: str, *, size=None, offset=0) -> bytes:
