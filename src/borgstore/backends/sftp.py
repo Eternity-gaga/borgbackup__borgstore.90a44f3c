@@ -121,14 +121,24 @@ class Sftp(BackendBase):
 
     def destroy(self):
         def delete_recursive(path):
-            parent = Path(path)
-            for child_st in self.client.listdir_attr(str(parent)):
-                child = parent / child_st.filename
-                if stat.S_ISDIR(child_st.st_mode):
-                    delete_recursive(child)
-                else:
-                    self.client.unlink(str(child))
-            self.client.rmdir(str(parent))
+            """Recursively delete all files and directories under the given path"""
+            try:
+                # First try to delete as a file
+                self.client.unlink(path)
+            except IOError:
+                # If unlink fails, it's probably a directory
+                try:
+                    # List all items in the directory
+                    items = self.client.listdir(path)
+                    for item in items:
+                        # Recursively delete each item
+                        item_path = str(Path(path) / item)
+                        delete_recursive(item_path)
+                    # Delete the now-empty directory
+                    self.client.rmdir(path)
+                except IOError as e:
+                    # If we can't listdir or rmdir, re-raise the error
+                    raise BackendError(f"Failed to recursively delete {path}: {e}")
 
         if self.opened:
             raise BackendMustNotBeOpen()
