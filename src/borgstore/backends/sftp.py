@@ -134,6 +134,7 @@ class Sftp(BackendBase):
             raise BackendMustNotBeOpen()
         self._connect()
         try:
+            self.client.rmdir(str(self.base_path))
             delete_recursive(self.base_path)
         except FileNotFoundError:
             raise BackendDoesNotExist(f"sftp storage base path does not exist: {self.base_path}")
