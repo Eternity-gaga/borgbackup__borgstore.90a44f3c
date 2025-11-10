@@ -279,8 +279,6 @@ class Sftp(BackendBase):
                 raise ObjectNotFound(curr_name) from None
 
     def list(self, name):
-        if not self.opened:
-            raise BackendMustBeOpen()
         validate_name(name)
         try:
             infos = self.client.listdir_attr(name)
