@@ -59,7 +59,7 @@ def get_rclone_backend(url):
         return Rclone(path=m["path"])
 
 
-class Rclone(BackendBase):
+class Rclone():
     """Borgstore backend for rclone
 
     This uses the rclone rc API to control an rclone rcd process.
