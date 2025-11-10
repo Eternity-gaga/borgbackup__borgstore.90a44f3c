@@ -61,6 +61,7 @@ class BackendBase(ABC):
         """completely remove the backend storage (and its contents)"""
 
     def __enter__(self):
+        """TODO: Implement this function"""
         self.open()
         return self
 
