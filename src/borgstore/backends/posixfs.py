@@ -38,13 +38,6 @@ class PosixFS(BackendBase):
     # PosixFS implementation supports precreate = True as well as = False.
     precreate_dirs: bool = False
 
-    def __init__(self, path, *, do_fsync=False):
-        self.base_path = Path(path)
-        if not self.base_path.is_absolute():
-            raise BackendError("path must be an absolute path")
-        self.opened = False
-        self.do_fsync = do_fsync  # False = 26x faster, see #10
-
     def create(self):
         if self.opened:
             raise BackendMustNotBeOpen()
@@ -78,10 +71,6 @@ class PosixFS(BackendBase):
         if not self.opened:
             raise BackendMustBeOpen()
         self.opened = False
-
-    def _validate_join(self, name):
-        validate_name(name)
-        return self.base_path / name
 
     def mkdir(self, name):
         if not self.opened:
