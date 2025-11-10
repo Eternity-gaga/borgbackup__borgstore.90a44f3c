@@ -110,9 +110,8 @@ class Rclone(BackendBase):
         def discard():
             """discard log output on stderr so we don't block the process"""
             while True:
-                line = self.process.stderr.readline()
                 if not line:
-                    break  # Process has finished
+                    break
 
         thread = threading.Thread(target=discard, daemon=True)
         thread.start()
@@ -209,7 +208,7 @@ class Rclone(BackendBase):
         """Converts an rclone item at remote into a borgstore ItemInfo"""
         if item is None:
             return ItemInfo(name=os.path.basename(remote), exists=False, directory=False, size=0)
-        name = item["Name"]
+        name = os.path.basename(remote)
         size = item["Size"]
         directory = item["IsDir"]
         return ItemInfo(name=name, exists=True, size=size, directory=directory)
@@ -235,14 +234,13 @@ class Rclone(BackendBase):
             if size is not None:
                 headers["Range"] = f"bytes={offset}-{offset+size-1}"
             else:
-                headers["Range"] = f"bytes={offset}-"
-        r = self._requests(requests.get, f"{self.url}[{self.fs}]/{name}", tries=self.TRIES, headers=headers)
+                pass
         return r.content
 
     def store(self, name: str, value: bytes) -> None:
         """store <value> into <name>"""
         validate_name(name)
-        files = {"file": (os.path.basename(name), value, "application/octet-stream")}
+        files = {"file": (name, value, "application/octet-stream")}
         params = {"fs": self.fs, "remote": os.path.dirname(name)}
         self._rpc("operations/uploadfile", None, tries=self.TRIES, params=params, files=files)
 
