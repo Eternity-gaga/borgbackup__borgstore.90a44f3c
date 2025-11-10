@@ -98,10 +98,6 @@ class Store:
     def destroy(self) -> None:
         self.backend.destroy()
 
-    def __enter__(self):
-        self.open()
-        return self
-
     def __exit__(self, exc_type, exc_val, exc_tb):
         self.close()
         return False
@@ -169,26 +165,6 @@ class Store:
                 return levels
         # Store.create_levels requires all namespaces to be configured in self.levels.
         raise KeyError(f"no matching namespace found for: {name}")
-
-    def find(self, name: str, *, deleted=False) -> str:
-        """
-        Find an item checking all supported nesting levels and return its nested name:
-
-        - item not in the store yet:
-          we won't find it, but find will return a nested name for **last** level.
-        - item is in the store already:
-          find will return the same nested name as the already present item.
-
-        If deleted is True, find will try to find a "deleted" item.
-        """
-        nested_name = None
-        suffix = DEL_SUFFIX if deleted else None
-        for level in self._get_levels(name):
-            nested_name = nest(name, level, add_suffix=suffix)
-            info = self.backend.info(nested_name)
-            if info.exists:
-                break
-        return nested_name
 
     def info(self, name: str, *, deleted=False) -> ItemInfo:
         with self._stats_updater("info"):
@@ -261,34 +237,3 @@ class Store:
         # we need this wrapper due to the recursion - we only want to increment list_calls once:
         self._stats["list_calls"] += 1
         yield from self._list(name, deleted=deleted)
-
-    def _list(self, name: str, deleted: bool = False) -> Iterator[ItemInfo]:
-        # as the backend.list method only supports non-recursive listing and
-        # also returns directories/namespaces we introduced for nesting, we do the
-        # recursion here (and also we do not yield directory names from here).
-        start = time.perf_counter_ns()
-        backend_list_iterator = self.backend.list(name)
-        if self.latency:
-            # we add the simulated latency once per backend.list iteration, not per element.
-            time.sleep(self.latency)
-        end = time.perf_counter_ns()
-        self._stats["list_time"] += end - start
-        while True:
-            start = time.perf_counter_ns()
-            try:
-                info = next(backend_list_iterator)
-            except StopIteration:
-                break
-            finally:
-                end = time.perf_counter_ns()
-                self._stats["list_time"] += end - start
-            if info.directory:
-                # note: we only expect subdirectories from key nesting, but not namespaces nested into each other.
-                subdir_name = (name + "/" + info.name) if name else info.name
-                yield from self._list(subdir_name, deleted=deleted)
-            else:
-                is_deleted = info.name.endswith(DEL_SUFFIX)
-                if deleted and is_deleted:
-                    yield info._replace(name=info.name.removesuffix(DEL_SUFFIX))
-                elif not is_deleted:
-                    yield info
