@@ -200,12 +200,11 @@ class Store:
             self._stats_update_volume("load", len(result))
             return result
 
-    def store(self, name: str, value: bytes) -> None:
-        # note: using .find here will:
-        # - overwrite an existing item (level stays same)
-        # - write to the last level if no existing item is found.
+    def store(self, name: str, value: bytes) ->None:
+        """TODO: Implement this function"""
         with self._stats_updater("store"):
-            self.backend.store(self.find(name), value)
+            nested_name = self.find(name)
+            self.backend.store(nested_name, value)
             self._stats_update_volume("store", len(value))
 
     def delete(self, name: str, *, deleted=False) -> None:
