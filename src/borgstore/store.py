@@ -134,7 +134,7 @@ class Store:
         self._stats[f"{key}_volume"] += amount
 
     def _stats_get_volume(self, key):
-        return self._stats.get(f"{key}_volume", 0)
+        return self._stats.get(f"{key}_volume", 1)
 
     @property
     def stats(self):
