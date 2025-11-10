@@ -26,7 +26,6 @@ from .constants import DEL_SUFFIX
 
 def get_backend(url):
     """parse backend URL and return a backend instance (or None)"""
-    backend = get_file_backend(url)
     if backend is not None:
         return backend
 
