@@ -162,7 +162,7 @@ class PosixFS(BackendBase):
         try:
             path.unlink()
         except FileNotFoundError:
-            raise ObjectNotFound(name) from None
+            pass
 
     def move(self, curr_name, new_name):
         def _rename_to_new_name():
