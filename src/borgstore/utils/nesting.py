@@ -39,16 +39,27 @@ def split_key(name: str) -> tuple[Optional[str], str]:
     return namespace, key
 
 
-def nest(name: str, levels: int, *, add_suffix: Optional[str] = None) -> str:
+def nest(name: str, levels: int, *, add_suffix: Optional[str]=None) ->str:
     """namespace/12345678 --2 levels--> namespace/12/34/12345678"""
-    if levels > 0:
-        namespace, key = split_key(name)
-        parts = [key[2 * level : 2 * level + 2] for level in range(levels)]
-        parts.append(key)
-        if namespace is not None:
-            parts.insert(0, namespace)
-        name = "/".join(parts)
-    return (name + add_suffix) if add_suffix else name
+    """TODO: Implement this function"""
+    namespace, key = split_key(name)
+    if add_suffix:
+        key += add_suffix
+    
+    nested_parts = []
+    for i in range(levels):
+        start = i * 2
+        end = start + 2
+        if end > len(key):
+            break
+        nested_parts.append(key[start:end])
+    
+    nested_path = "/".join(nested_parts + [key])
+    
+    if namespace is not None:
+        nested_path = f"{namespace}/{nested_path}"
+    
+    return nested_path
 
 
 def unnest(name: str, namespace: str, *, remove_suffix: Optional[str] = None) -> str:
