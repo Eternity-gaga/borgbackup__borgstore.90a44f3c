@@ -196,6 +196,8 @@ class Store:
 
     def load(self, name: str, *, size=None, offset=0, deleted=False) -> bytes:
         with self._stats_updater("load"):
+            if size is not None and size < 0:
+                size = 0
             result = self.backend.load(self.find(name, deleted=deleted), size=size, offset=offset)
             self._stats_update_volume("load", len(result))
             return result
