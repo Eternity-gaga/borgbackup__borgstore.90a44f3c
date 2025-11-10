@@ -24,12 +24,6 @@ def run_demo(storage_url):
         "data/": [2],  # 2 nesting levels wanted for the data
     }
     store = Store(url=storage_url, levels=levels_config)
-    try:
-        store.create()
-    except FileExistsError:
-        # currently, we only have file:// storages, so this should be fine.
-        print("Error: you must not give an existing directory.")
-        return
 
     with store:
         print("Writing 2 items to config namespace...")
