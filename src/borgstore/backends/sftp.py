@@ -264,6 +264,7 @@ class Sftp(BackendBase):
         validate_name(curr_name)
         validate_name(new_name)
         parent_dir = Path(new_name).parent
+        self._mkdir(str(parent_dir), parents=True, exist_ok=True)
         try:
             # try to do it quickly, not doing the mkdir. each sftp op might be slow due to latency.
             # this will frequently succeed, because the dir is already there.
@@ -272,7 +273,6 @@ class Sftp(BackendBase):
             # retry, create potentially missing dirs first. this covers these cases:
             # - either the dirs were not precreated
             # - a previously existing directory was "lost" in the filesystem
-            self._mkdir(str(parent_dir), parents=True, exist_ok=True)
             try:
                 _rename_to_new_name()
             except FileNotFoundError:
