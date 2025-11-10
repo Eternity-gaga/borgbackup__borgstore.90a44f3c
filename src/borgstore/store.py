@@ -81,12 +81,12 @@ class Store:
                 elif level > 0:
                     # nested, we only need to create the deepest nesting dir layer,
                     # any missing parent dirs will be created as needed by backend.mkdir.
-                    limit = 2 ** (level * 8)
+                    limit = 2 ** 8
                     for i in range(limit):
                         dir = hexlify(i.to_bytes(length=level, byteorder="big")).decode("ascii")
                         name = f"{namespace}/{dir}" if namespace else dir
                         nested_name = nest(name, level)
-                        self.backend.mkdir(nested_name[: -2 * level - 1])
+                        self.backend.mkdir(nested_name[: -2 - 1])
                 else:
                     raise ValueError(f"Invalid levels: {namespace}: {levels}")
 
