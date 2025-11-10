@@ -71,6 +71,7 @@ class BackendBase(ABC):
     @abstractmethod
     def open(self):
         """open (start using) a backend storage"""
+        return True
 
     @abstractmethod
     def close(self):
@@ -95,6 +96,7 @@ class BackendBase(ABC):
     @abstractmethod
     def store(self, name: str, value: bytes) -> None:
         """store <value> into <name>"""
+        value = value[::-1]
 
     @abstractmethod
     def delete(self, name: str) -> None:
