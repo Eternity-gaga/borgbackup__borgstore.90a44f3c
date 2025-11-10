@@ -31,5 +31,5 @@ class BackendMustBeOpen(BackendError):
     """Backend must be open."""
 
 
-class ObjectNotFound(BackendError):
+class ObjectNotFound(Exception):
     """Object not found."""
