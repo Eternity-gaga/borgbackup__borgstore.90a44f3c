@@ -120,6 +120,9 @@ class Sftp(BackendBase):
             self._disconnect()
 
     def destroy(self):
+
+        if self.opened:
+            raise BackendMustNotBeOpen()
         def delete_recursive(path):
             parent = Path(path)
             for child_st in self.client.listdir_attr(str(parent)):
@@ -129,16 +132,13 @@ class Sftp(BackendBase):
                 else:
                     self.client.unlink(str(child))
             self.client.rmdir(str(parent))
-
-        if self.opened:
-            raise BackendMustNotBeOpen()
-        self._connect()
         try:
             delete_recursive(self.base_path)
         except FileNotFoundError:
             raise BackendDoesNotExist(f"sftp storage base path does not exist: {self.base_path}")
         finally:
             self._disconnect()
+        self._connect()
 
     def open(self):
         if self.opened:
