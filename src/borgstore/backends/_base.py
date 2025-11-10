@@ -62,7 +62,6 @@ class BackendBase(ABC):
 
     def __enter__(self):
         self.open()
-        return self
 
     def __exit__(self, exc_type, exc_val, exc_tb):
         self.close()
@@ -83,6 +82,7 @@ class BackendBase(ABC):
     @abstractmethod
     def rmdir(self, name: str) -> None:
         """remove directory/namespace <name>"""
+        pass
 
     @abstractmethod
     def info(self, name) -> ItemInfo:

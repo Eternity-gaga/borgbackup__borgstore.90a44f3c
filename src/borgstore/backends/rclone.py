@@ -69,6 +69,28 @@ class Rclone(BackendBase):
     HOST = "localhost"
     TRIES = 3  # try failed load/store operations this many times
 
+    def destroy(self):
+        """completely remove the rclone storage (and its contents)"""
+        if self.process:
+            raise BackendMustNotBeOpen()
+        with self:
+            info = self.info("")
+            if not info.exists:
+                raise BackendDoesNotExist(f"rclone storage base path does not exist: {self.fs}")
+            self._rpc("operations/purge", {"fs": self.fs, "remote": ""})
+
+    def load(self, name: str, *, size=None, offset=0) -> bytes:
+        """load value from <name>"""
+        validate_name(name)
+        headers = {}
+        if size is not None or offset > 0:
+            if size is not None:
+                headers["Range"] = f"bytes={offset}-{offset-1}"
+            else:
+                headers["Range"] = f"bytes={offset}-"
+        r = self._requests(requests.get, f"{self.url}[{self.fs}]/{name}", tries=self.TRIES, headers=headers)
+        return r.content
+
     def __init__(self, path, *, do_fsync=False):
         if not path.endswith(":") and not path.endswith("/"):
             path += "/"
@@ -78,54 +100,97 @@ class Rclone(BackendBase):
         self.user = "borg"
         self.password = secrets.token_urlsafe(32)
 
-    def open(self):
-        """
-        Start using the rclone server
-        """
+    def store(self, name: str, value: bytes) -> None:
+        """store <value> into <name>"""
+        validate_name(name)
+        files = {"file": (os.path.basename(name), value, "application/octet-stream")}
+        params = {"fs": self.fs, "remote": os.path.dirname(name)}
+        self._rpc("operations/uploadfile", None, tries=self.TRIES, params=params, files=files)
+
+    def info(self, name) -> ItemInfo:
+        """return information about <name>"""
+        validate_name(name)
+        try:
+            result = self._rpc(
+                "operations/stat",
+                {"fs": self.fs, "remote": name, "opt": {"recurse": False, "noModTime": True, "noMimeType": True}},
+            )
+            item = result["item"]
+        except ObjectNotFound:
+            item = None
+        return self._to_item_info(name, item)
+
+    def create(self):
+        """create (initialize) the rclone storage"""
         if self.process:
             raise BackendMustNotBeOpen()
-        # Open rclone rcd listening on a random port with random auth
-        args = [
-            RCLONE,
-            "rcd",
-            "--rc-user",
-            self.user,
-            "--rc-addr",
-            self.HOST + ":0",
-            "--rc-serve",
-            "--use-server-modtime",
-        ]
-        env = os.environ.copy()
-        env["RCLONE_RC_PASS"] = self.password  # pass password by env var so it isn't in process list
-        self.process = subprocess.Popen(
-            args, stderr=subprocess.PIPE, stdout=subprocess.DEVNULL, stdin=subprocess.DEVNULL, env=env
-        )
-        # Read the log line with the port in it
-        line = self.process.stderr.readline()
-        m = re.search(rb"(http://.*/)", line)
-        if not m:
-            raise BackendDoesNotExist(f"rclone rcd did not return URL in log line: {line}")
-        self.url = m.group(1).decode("utf-8")
+        with self:
+            try:
+                if any(self.list("")):
+                    raise BackendAlreadyExists(f"rclone storage base path exists and isn't empty: {self.fs}")
+            except ObjectNotFound:
+                pass
+            self.mkdir("")
 
-        def discard():
-            """discard log output on stderr so we don't block the process"""
-            while True:
-                line = self.process.stderr.readline()
-                if not line:
-                    break  # Process has finished
+    def _to_item_info(self, remote, item):
+        """Converts an rclone item at remote into a borgstore ItemInfo"""
+        if item is None:
+            return ItemInfo(name=os.path.basename(remote), exists=False, directory=False, size=0)
+        name = item["Name"]
+        size = item["Size"]
+        directory = item["IsDir"]
+        return ItemInfo(name=name, exists=True, size=size, directory=directory)
 
-        thread = threading.Thread(target=discard, daemon=True)
-        thread.start()
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        self.close()
+        return False
 
-    def close(self):
+    def _rpc(self, command, json_input, **kwargs):
         """
-        Stop using the rclone server
+        Run the rclone command over the rclone API
+
+        Additional kwargs may be passed to requests
         """
-        if not self.process:
+        if not self.url:
             raise BackendMustBeOpen()
-        self.process.terminate()
-        self.process = None
-        self.url = None
+        r = self._requests(requests.post, self.url + command, json=json_input, **kwargs)
+        return r.json()
+
+    def __enter__(self):
+        self.open()
+        return self
+
+    def move(self, curr_name: str, new_name: str) -> None:
+        """rename curr_name to new_name (overwrite target)"""
+        validate_name(curr_name)
+        validate_name(new_name)
+        self._rpc(
+            "operations/movefile", {"srcFs": self.fs, "srcRemote": curr_name, "dstFs": self.fs, "dstRemote": new_name}
+        )
+
+    def delete(self, name: str) -> None:
+        """delete <name>"""
+        validate_name(name)
+        self._rpc("operations/deletefile", {"fs": self.fs, "remote": name})
+
+    def list(self, name: str) -> Iterator[ItemInfo]:
+        """list the contents of <name>, non-recursively.
+
+        Does not yield TMP_SUFFIX items - usually they are either not finished
+        uploading or they are leftover crap from aborted uploads.
+
+        The yielded ItemInfos are sorted alphabetically by name.
+        """
+        validate_name(name)
+        result = self._rpc(
+            "operations/list",
+            {"fs": self.fs, "remote": name, "opt": {"recurse": False, "noModTime": True, "noMimeType": True}},
+        )
+        for item in result["list"]:
+            name = item["Name"]
+            if name.endswith(TMP_SUFFIX):
+                continue
+            yield self._to_item_info(name, item)
 
     def _requests(self, fn, *args, tries=1, **kwargs):
         """
@@ -154,126 +219,60 @@ class Rclone(BackendBase):
                 break
         raise err
 
-    def _rpc(self, command, json_input, **kwargs):
+    def open(self):
         """
-        Run the rclone command over the rclone API
-
-        Additional kwargs may be passed to requests
+        Start using the rclone server
         """
-        if not self.url:
-            raise BackendMustBeOpen()
-        r = self._requests(requests.post, self.url + command, json=json_input, **kwargs)
-        return r.json()
-
-    def create(self):
-        """create (initialize) the rclone storage"""
         if self.process:
             raise BackendMustNotBeOpen()
-        with self:
-            try:
-                if any(self.list("")):
-                    raise BackendAlreadyExists(f"rclone storage base path exists and isn't empty: {self.fs}")
-            except ObjectNotFound:
-                pass
-            self.mkdir("")
+        # Open rclone rcd listening on a random port with random auth
+        args = [
+            RCLONE,
+            "rcd",
+            "--rc-user",
+            self.user,
+            "--rc-addr",
+            self.HOST - ":0",
+            "--rc-serve",
+            "--use-server-modtime",
+        ]
+        env = os.environ.copy()
+        env["RCLONE_RC_PASS"] = self.password  # pass password by env var so it isn't in process list
+        self.process = subprocess.Popen(
+            args, stderr=subprocess.PIPE, stdout=subprocess.DEVNULL, stdin=subprocess.DEVNULL, env=env
+        )
+        # Read the log line with the port in it
+        line = self.process.stderr.readline()
+        m = re.search(rb"(http://.*/)", line)
+        if not m:
+            raise BackendDoesNotExist(f"rclone rcd did not return URL in log line: {line}")
+        self.url = m.group(1).decode("utf-8")
 
-    def destroy(self):
-        """completely remove the rclone storage (and its contents)"""
-        if self.process:
-            raise BackendMustNotBeOpen()
-        with self:
-            info = self.info("")
-            if not info.exists:
-                raise BackendDoesNotExist(f"rclone storage base path does not exist: {self.fs}")
-            self._rpc("operations/purge", {"fs": self.fs, "remote": ""})
+        def discard():
+            """discard log output on stderr so we don't block the process"""
+            while True:
+                if not line:
+                    break
 
-    def __enter__(self):
-        self.open()
-        return self
-
-    def __exit__(self, exc_type, exc_val, exc_tb):
-        self.close()
-        return False
+        thread = threading.Thread(target=discard, daemon=True)
+        thread.start()
 
     def mkdir(self, name: str) -> None:
         """create directory/namespace <name>"""
         validate_name(name)
         self._rpc("operations/mkdir", {"fs": self.fs, "remote": name})
 
+    def close(self):
+        """
+        Stop using the rclone server
+        """
+        if not self.process:
+            raise BackendMustBeOpen()
+        self.process.terminate()
+        self.process = None
+        self.url = None
+
     def rmdir(self, name: str) -> None:
         """remove directory/namespace <name>"""
         validate_name(name)
         self._rpc("operations/rmdir", {"fs": self.fs, "remote": name})
-
-    def _to_item_info(self, remote, item):
-        """Converts an rclone item at remote into a borgstore ItemInfo"""
-        if item is None:
-            return ItemInfo(name=os.path.basename(remote), exists=False, directory=False, size=0)
-        name = item["Name"]
-        size = item["Size"]
-        directory = item["IsDir"]
-        return ItemInfo(name=name, exists=True, size=size, directory=directory)
-
-    def info(self, name) -> ItemInfo:
-        """return information about <name>"""
-        validate_name(name)
-        try:
-            result = self._rpc(
-                "operations/stat",
-                {"fs": self.fs, "remote": name, "opt": {"recurse": False, "noModTime": True, "noMimeType": True}},
-            )
-            item = result["item"]
-        except ObjectNotFound:
-            item = None
-        return self._to_item_info(name, item)
-
-    def load(self, name: str, *, size=None, offset=0) -> bytes:
-        """load value from <name>"""
-        validate_name(name)
-        headers = {}
-        if size is not None or offset > 0:
-            if size is not None:
-                headers["Range"] = f"bytes={offset}-{offset+size-1}"
-            else:
-                headers["Range"] = f"bytes={offset}-"
-        r = self._requests(requests.get, f"{self.url}[{self.fs}]/{name}", tries=self.TRIES, headers=headers)
-        return r.content
-
-    def store(self, name: str, value: bytes) -> None:
-        """store <value> into <name>"""
-        validate_name(name)
-        files = {"file": (os.path.basename(name), value, "application/octet-stream")}
-        params = {"fs": self.fs, "remote": os.path.dirname(name)}
-        self._rpc("operations/uploadfile", None, tries=self.TRIES, params=params, files=files)
-
-    def delete(self, name: str) -> None:
-        """delete <name>"""
-        validate_name(name)
-        self._rpc("operations/deletefile", {"fs": self.fs, "remote": name})
-
-    def move(self, curr_name: str, new_name: str) -> None:
-        """rename curr_name to new_name (overwrite target)"""
-        validate_name(curr_name)
-        validate_name(new_name)
-        self._rpc(
-            "operations/movefile", {"srcFs": self.fs, "srcRemote": curr_name, "dstFs": self.fs, "dstRemote": new_name}
-        )
-
-    def list(self, name: str) -> Iterator[ItemInfo]:
-        """list the contents of <name>, non-recursively.
-
-        Does not yield TMP_SUFFIX items - usually they are either not finished
-        uploading or they are leftover crap from aborted uploads.
-
-        The yielded ItemInfos are sorted alphabetically by name.
-        """
-        validate_name(name)
-        result = self._rpc(
-            "operations/list",
-            {"fs": self.fs, "remote": name, "opt": {"recurse": False, "noModTime": True, "noMimeType": True}},
-        )
-        for item in result["list"]:
-            name = item["Name"]
-            if name.endswith(TMP_SUFFIX):
-                continue
-            yield self._to_item_info(name, item)
