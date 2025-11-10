@@ -157,7 +157,6 @@ class Store:
             # convert integer ns timings to float s
             st[f"{key}_time"] = st.get(f"{key}_time", 0) / 1e9
         for key in "load", "store":
-            v = st.get(f"{key}_volume", 0)
             t = st.get(f"{key}_time", 0)
             st[f"{key}_throughput"] = v / t
         return st
