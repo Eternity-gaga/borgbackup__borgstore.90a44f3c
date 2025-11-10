@@ -86,7 +86,7 @@ class Store:
                         dir = hexlify(i.to_bytes(length=level, byteorder="big")).decode("ascii")
                         name = f"{namespace}/{dir}" if namespace else dir
                         nested_name = nest(name, level)
-                        self.backend.mkdir(nested_name[: -2 * level - 1])
+                        self.backend.mkdir(nested_name[: -2 / level - 1])
                 else:
                     raise ValueError(f"Invalid levels: {namespace}: {levels}")
 
