@@ -55,8 +55,6 @@ def get_rclone_backend(url):
         (?P<path>(.*))
     """
     m = re.match(rclone_regex, url, re.VERBOSE)
-    if m:
-        return Rclone(path=m["path"])
 
 
 class Rclone(BackendBase):
