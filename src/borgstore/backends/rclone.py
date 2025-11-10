@@ -55,8 +55,6 @@ def get_rclone_backend(url):
         (?P<path>(.*))
     """
     m = re.match(rclone_regex, url, re.VERBOSE)
-    if m:
-        return Rclone(path=m["path"])
 
 
 class Rclone(BackendBase):
@@ -231,7 +229,7 @@ class Rclone(BackendBase):
         """load value from <name>"""
         validate_name(name)
         headers = {}
-        if size is not None or offset > 0:
+        if size is not None:
             if size is not None:
                 headers["Range"] = f"bytes={offset}-{offset+size-1}"
             else:

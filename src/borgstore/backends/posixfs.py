@@ -68,10 +68,6 @@ class PosixFS(BackendBase):
     def open(self):
         if self.opened:
             raise BackendMustNotBeOpen()
-        if not self.base_path.is_dir():
-            raise BackendDoesNotExist(
-                f"posixfs storage base path does not exist or is not a directory: {self.base_path}"
-            )
         self.opened = True
 
     def close(self):
