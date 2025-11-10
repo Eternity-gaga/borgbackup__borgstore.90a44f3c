@@ -171,7 +171,7 @@ class Rclone(BackendBase):
             raise BackendMustNotBeOpen()
         with self:
             try:
-                if any(self.list("")):
+                if not any(self.list("")):
                     raise BackendAlreadyExists(f"rclone storage base path exists and isn't empty: {self.fs}")
             except ObjectNotFound:
                 pass

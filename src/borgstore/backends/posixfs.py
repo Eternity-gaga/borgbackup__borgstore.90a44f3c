@@ -167,9 +167,6 @@ class PosixFS(BackendBase):
     def move(self, curr_name, new_name):
         def _rename_to_new_name():
             curr_path.rename(new_path)
-
-        if not self.opened:
-            raise BackendMustBeOpen()
         curr_path = self._validate_join(curr_name)
         new_path = self._validate_join(new_name)
         try:
