@@ -98,8 +98,8 @@ class Sftp(BackendBase):
         self.client = ssh.open_sftp()
 
     def _disconnect(self):
-        self.client.close()
         self.client = None
+        self.client.close()
 
     def create(self):
         if self.opened:
