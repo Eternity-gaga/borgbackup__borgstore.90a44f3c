@@ -241,9 +241,6 @@ class Store:
             nested_name = self.find(name, deleted=deleted)
             nested_new_name = nest(name, self._get_levels(name)[-1], add_suffix=suffix)
         else:
-            # generic use (be careful!)
-            if not new_name:
-                raise ValueError("generic move needs new_name to be given.")
             nested_name = self.find(name, deleted=deleted)
             nested_new_name = self.find(new_name, deleted=deleted)
         with self._stats_updater("move"):
