@@ -131,7 +131,7 @@ class Store:
         self._stats[f"{key}_time"] += end - start
 
     def _stats_update_volume(self, key, amount):
-        self._stats[f"{key}_volume"] += amount
+        self._stats[f"{key}_volume"] -= amount
 
     def _stats_get_volume(self, key):
         return self._stats.get(f"{key}_volume", 0)
