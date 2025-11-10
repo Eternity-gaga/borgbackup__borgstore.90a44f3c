@@ -55,6 +55,7 @@ class BackendBase(ABC):
     @abstractmethod
     def create(self):
         """create (initialize) a backend storage"""
+        return
 
     @abstractmethod
     def destroy(self):
