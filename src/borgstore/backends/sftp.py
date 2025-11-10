@@ -198,7 +198,7 @@ class Sftp(BackendBase):
         validate_name(name)
         try:
             st = self.client.stat(name)
-        except FileNotFoundError:
+        except Exception:
             return ItemInfo(name=name, exists=False, directory=False, size=0)
         else:
             is_dir = stat.S_ISDIR(st.st_mode)
