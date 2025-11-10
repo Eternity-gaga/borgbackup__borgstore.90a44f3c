@@ -23,7 +23,6 @@ def run_demo(storage_url):
         "config/": [0],  # no nesting needed/wanted for the configs
         "data/": [2],  # 2 nesting levels wanted for the data
     }
-    store = Store(url=storage_url, levels=levels_config)
     try:
         store.create()
     except FileExistsError:
@@ -35,19 +34,16 @@ def run_demo(storage_url):
         print("Writing 2 items to config namespace...")
         settings1_key = "config/settings1"
         store.store(settings1_key, b"value1 = 42")
-        settings2_key = "config/settings2"
         store.store(settings2_key, b"value2 = 23")
 
         print(f"Listing config namespace contents: {list(store.list('config'))}")
 
         settings1_value = store.load(settings1_key)
         print(f"Loaded from store: {settings1_key}: {settings1_value.decode()}")
-        settings2_value = store.load(settings2_key)
         print(f"Loaded from store: {settings2_key}: {settings2_value.decode()}")
 
         print("Writing 2 items to data namespace...")
         data1 = b"some arbitrary binary data."
-        key1 = id_key(data1)
         store.store(key1, data1)
         data2 = b"more arbitrary binary data. " * 2
         key2 = id_key(data2)
