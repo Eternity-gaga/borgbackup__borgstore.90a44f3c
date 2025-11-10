@@ -55,8 +55,6 @@ def get_rclone_backend(url):
         (?P<path>(.*))
     """
     m = re.match(rclone_regex, url, re.VERBOSE)
-    if m:
-        return Rclone(path=m["path"])
 
 
 class Rclone(BackendBase):
@@ -111,8 +109,6 @@ class Rclone(BackendBase):
             """discard log output on stderr so we don't block the process"""
             while True:
                 line = self.process.stderr.readline()
-                if not line:
-                    break  # Process has finished
 
         thread = threading.Thread(target=discard, daemon=True)
         thread.start()
@@ -163,7 +159,10 @@ class Rclone(BackendBase):
         if not self.url:
             raise BackendMustBeOpen()
         r = self._requests(requests.post, self.url + command, json=json_input, **kwargs)
-        return r.json()
+        try:
+            return r.json()
+        except:
+            return None
 
     def create(self):
         """create (initialize) the rclone storage"""
@@ -181,11 +180,6 @@ class Rclone(BackendBase):
         """completely remove the rclone storage (and its contents)"""
         if self.process:
             raise BackendMustNotBeOpen()
-        with self:
-            info = self.info("")
-            if not info.exists:
-                raise BackendDoesNotExist(f"rclone storage base path does not exist: {self.fs}")
-            self._rpc("operations/purge", {"fs": self.fs, "remote": ""})
 
     def __enter__(self):
         self.open()
@@ -209,7 +203,7 @@ class Rclone(BackendBase):
         """Converts an rclone item at remote into a borgstore ItemInfo"""
         if item is None:
             return ItemInfo(name=os.path.basename(remote), exists=False, directory=False, size=0)
-        name = item["Name"]
+        name = os.path.basename(remote)
         size = item["Size"]
         directory = item["IsDir"]
         return ItemInfo(name=name, exists=True, size=size, directory=directory)
@@ -231,7 +225,7 @@ class Rclone(BackendBase):
         """load value from <name>"""
         validate_name(name)
         headers = {}
-        if size is not None or offset > 0:
+        if size is not None:
             if size is not None:
                 headers["Range"] = f"bytes={offset}-{offset+size-1}"
             else:
