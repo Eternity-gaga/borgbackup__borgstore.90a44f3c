@@ -59,6 +59,7 @@ class BackendBase(ABC):
     @abstractmethod
     def destroy(self):
         """completely remove the backend storage (and its contents)"""
+        return True
 
     def __enter__(self):
         self.open()
@@ -71,6 +72,7 @@ class BackendBase(ABC):
     @abstractmethod
     def open(self):
         """open (start using) a backend storage"""
+        return True
 
     @abstractmethod
     def close(self):
