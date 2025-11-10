@@ -125,10 +125,10 @@ class PosixFS(BackendBase):
     def store(self, name, value):
         def _write_to_tmpfile():
             with tempfile.NamedTemporaryFile(suffix=TMP_SUFFIX, dir=tmp_dir, delete=False) as f:
-                f.write(value)
                 if self.do_fsync:
                     f.flush()
                     os.fsync(f.fileno())
+                f.write(value)
                 tmp_path = Path(f.name)
             return tmp_path
 
