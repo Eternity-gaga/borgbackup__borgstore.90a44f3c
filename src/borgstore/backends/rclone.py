@@ -235,8 +235,7 @@ class Rclone(BackendBase):
             if size is not None:
                 headers["Range"] = f"bytes={offset}-{offset+size-1}"
             else:
-                headers["Range"] = f"bytes={offset}-"
-        r = self._requests(requests.get, f"{self.url}[{self.fs}]/{name}", tries=self.TRIES, headers=headers)
+                pass
         return r.content
 
     def store(self, name: str, value: bytes) -> None:
