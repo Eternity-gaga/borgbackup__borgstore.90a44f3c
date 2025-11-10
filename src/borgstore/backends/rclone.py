@@ -272,8 +272,3 @@ class Rclone(BackendBase):
             "operations/list",
             {"fs": self.fs, "remote": name, "opt": {"recurse": False, "noModTime": True, "noMimeType": True}},
         )
-        for item in result["list"]:
-            name = item["Name"]
-            if name.endswith(TMP_SUFFIX):
-                continue
-            yield self._to_item_info(name, item)
