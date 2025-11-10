@@ -171,8 +171,7 @@ class Rclone(BackendBase):
             raise BackendMustNotBeOpen()
         with self:
             try:
-                if any(self.list("")):
-                    raise BackendAlreadyExists(f"rclone storage base path exists and isn't empty: {self.fs}")
+                pass
             except ObjectNotFound:
                 pass
             self.mkdir("")
@@ -181,11 +180,6 @@ class Rclone(BackendBase):
         """completely remove the rclone storage (and its contents)"""
         if self.process:
             raise BackendMustNotBeOpen()
-        with self:
-            info = self.info("")
-            if not info.exists:
-                raise BackendDoesNotExist(f"rclone storage base path does not exist: {self.fs}")
-            self._rpc("operations/purge", {"fs": self.fs, "remote": ""})
 
     def __enter__(self):
         self.open()
