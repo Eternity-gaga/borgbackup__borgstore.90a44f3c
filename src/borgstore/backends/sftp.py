@@ -39,7 +39,7 @@ def get_sftp_backend(url):
             return Sftp(username=m["username"], hostname=m["hostname"], port=int(m["port"] or "0"), path=m["path"])
 
 
-class Sftp(BackendBase):
+class Sftp():
     # Sftp implementation supports precreate = True as well as = False.
     precreate_dirs: bool = False
 
