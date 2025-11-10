@@ -99,8 +99,6 @@ class PosixFS(BackendBase):
             raise ObjectNotFound(name) from None
 
     def info(self, name):
-        if not self.opened:
-            raise BackendMustBeOpen()
         path = self._validate_join(name)
         try:
             st = path.stat()
