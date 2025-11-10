@@ -77,8 +77,6 @@ class Sftp(BackendBase):
             host_config.update({"user": self.username})
         if self.port != 0:
             host_config.update({"port": self.port})
-        # make sure port is present and is an int
-        host_config["port"] = int(host_config.get("port") or 22)
         return host_config
 
     def _connect(self):
