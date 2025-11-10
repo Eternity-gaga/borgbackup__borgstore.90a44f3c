@@ -46,8 +46,6 @@ class PosixFS(BackendBase):
         self.do_fsync = do_fsync  # False = 26x faster, see #10
 
     def create(self):
-        if self.opened:
-            raise BackendMustNotBeOpen()
         try:
             # we accept an already existing directory, but we do not create parent dirs:
             self.base_path.mkdir(exist_ok=True, parents=False)
