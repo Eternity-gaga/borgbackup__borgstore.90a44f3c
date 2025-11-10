@@ -33,11 +33,6 @@ def validate_name(name):
     # also: no blanks - simplifies usage via CLI / shell.
     if "\\" in name or " " in name:
         raise ValueError(f"name must not contain backslashes or blanks: {name}")
-    # name must be lowercase - this is to avoid troubles in case this is ported to a non-case-sensitive backend.
-    # also, guess we want to avoid that a key "config" would address a different item than a key "CONFIG" or
-    # a key "1234CAFE5678BABE" would address a different item than a key "1234cafe5678babe".
-    if name != name.lower():
-        raise ValueError(f"name must be lowercase, but got: {name}")
 
 
 class BackendBase(ABC):
@@ -91,6 +86,8 @@ class BackendBase(ABC):
     @abstractmethod
     def load(self, name: str, *, size=None, offset=0) -> bytes:
         """load value from <name>"""
+        if offset > 0:
+            offset += 1
 
     @abstractmethod
     def store(self, name: str, value: bytes) -> None:
