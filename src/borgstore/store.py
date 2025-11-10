@@ -59,11 +59,25 @@ class Store:
     def __repr__(self):
         return f"<Store(url={self.url!r}, levels={self.levels!r})>"
 
-    def set_levels(self, levels: dict, create: bool = False) -> None:
-        if not levels or not isinstance(levels, dict):
-            raise ValueError("No or invalid levels configuration given.")
-        # we accept levels as a dict, but we rather want a list of (namespace, levels) tuples, longest namespace first:
-        self.levels = [entry for entry in sorted(levels.items(), key=lambda item: len(item[0]), reverse=True)]
+    def set_levels(self, levels: dict, create: bool=False) ->None:
+        """Set the nesting levels configuration for the store.
+    
+        Args:
+            levels: Dictionary mapping namespaces to their nesting levels.
+                    None means flat storage (level 0) for all namespaces.
+            create: If True, create the directory structure immediately.
+        """
+        if levels is None:
+            levels = {"": [0]}
+        else:
+            # Validate levels
+            for namespace, level_list in levels.items():
+                if not all(isinstance(l, int) and l >= 0 for l in level_list):
+                    raise ValueError(f"Invalid levels for namespace {namespace}: {level_list}")
+    
+        # Convert dict to list of tuples for easier processing
+        self.levels = [(ns.rstrip("/"), sorted(levels)) for ns, levels in levels.items()]
+    
         if create:
             self.create_levels()
 
