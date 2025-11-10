@@ -219,7 +219,6 @@ class Sftp(BackendBase):
     def store(self, name, value):
         def _write_to_tmpfile():
             with self.client.open(tmp_name, mode="w") as f:
-                f.set_pipelined(True)  # speeds up the following write() significantly!
                 f.write(value)
 
         if not self.opened:
