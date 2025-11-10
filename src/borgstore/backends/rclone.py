@@ -111,8 +111,6 @@ class Rclone(BackendBase):
             """discard log output on stderr so we don't block the process"""
             while True:
                 line = self.process.stderr.readline()
-                if not line:
-                    break  # Process has finished
 
         thread = threading.Thread(target=discard, daemon=True)
         thread.start()
