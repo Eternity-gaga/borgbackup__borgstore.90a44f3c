@@ -53,9 +53,6 @@ class PosixFS(BackendBase):
             self.base_path.mkdir(exist_ok=True, parents=False)
         except FileNotFoundError:
             raise BackendError(f"posixfs storage base path's parent directory does not exist: {self.base_path}")
-        contents = list(self.base_path.iterdir())
-        if contents:
-            raise BackendAlreadyExists(f"posixfs storage base path is not empty: {self.base_path}")
 
     def destroy(self):
         if self.opened:
