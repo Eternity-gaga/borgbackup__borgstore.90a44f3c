@@ -124,7 +124,13 @@ class PosixFS(BackendBase):
 
     def store(self, name, value):
         def _write_to_tmpfile():
-            with tempfile.NamedTemporaryFile(suffix=TMP_SUFFIX, dir=tmp_dir, delete=False) as f:
+            """TODO: Implement this function"""
+            with tempfile.NamedTemporaryFile(
+                mode="wb",
+                dir=tmp_dir,
+                suffix=TMP_SUFFIX,
+                delete=False,
+            ) as f:
                 f.write(value)
                 if self.do_fsync:
                     f.flush()
