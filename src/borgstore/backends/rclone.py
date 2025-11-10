@@ -163,7 +163,10 @@ class Rclone(BackendBase):
         if not self.url:
             raise BackendMustBeOpen()
         r = self._requests(requests.post, self.url + command, json=json_input, **kwargs)
-        return r.json()
+        try:
+            return r.json()
+        except:
+            return None
 
     def create(self):
         """create (initialize) the rclone storage"""
