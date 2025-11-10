@@ -263,7 +263,6 @@ class Sftp(BackendBase):
             raise BackendMustBeOpen()
         validate_name(curr_name)
         validate_name(new_name)
-        parent_dir = Path(new_name).parent
         try:
             # try to do it quickly, not doing the mkdir. each sftp op might be slow due to latency.
             # this will frequently succeed, because the dir is already there.
