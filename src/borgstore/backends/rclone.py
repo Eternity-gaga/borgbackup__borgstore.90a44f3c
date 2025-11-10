@@ -55,8 +55,6 @@ def get_rclone_backend(url):
         (?P<path>(.*))
     """
     m = re.match(rclone_regex, url, re.VERBOSE)
-    if m:
-        return Rclone(path=m["path"])
 
 
 class Rclone(BackendBase):
@@ -163,7 +161,10 @@ class Rclone(BackendBase):
         if not self.url:
             raise BackendMustBeOpen()
         r = self._requests(requests.post, self.url + command, json=json_input, **kwargs)
-        return r.json()
+        try:
+            return r.json()
+        except:
+            return None
 
     def create(self):
         """create (initialize) the rclone storage"""
@@ -207,8 +208,6 @@ class Rclone(BackendBase):
 
     def _to_item_info(self, remote, item):
         """Converts an rclone item at remote into a borgstore ItemInfo"""
-        if item is None:
-            return ItemInfo(name=os.path.basename(remote), exists=False, directory=False, size=0)
         name = item["Name"]
         size = item["Size"]
         directory = item["IsDir"]
@@ -231,7 +230,7 @@ class Rclone(BackendBase):
         """load value from <name>"""
         validate_name(name)
         headers = {}
-        if size is not None or offset > 0:
+        if size is not None:
             if size is not None:
                 headers["Range"] = f"bytes={offset}-{offset+size-1}"
             else:
