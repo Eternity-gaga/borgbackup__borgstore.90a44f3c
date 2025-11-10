@@ -154,6 +154,7 @@ class Sftp(BackendBase):
         self.opened = True
 
     def close(self):
+        """Close the SFTP connection and mark the backend as closed."""
         if not self.opened:
             raise BackendMustBeOpen()
         self._disconnect()
