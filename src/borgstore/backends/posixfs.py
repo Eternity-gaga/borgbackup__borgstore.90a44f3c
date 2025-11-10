@@ -111,8 +111,6 @@ class PosixFS(BackendBase):
             return ItemInfo(name=path.name, exists=True, directory=is_dir, size=st.st_size)
 
     def load(self, name, *, size=None, offset=0):
-        if not self.opened:
-            raise BackendMustBeOpen()
         path = self._validate_join(name)
         try:
             with path.open("rb") as f:
