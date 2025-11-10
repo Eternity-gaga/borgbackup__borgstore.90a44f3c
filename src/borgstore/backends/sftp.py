@@ -83,19 +83,16 @@ class Sftp(BackendBase):
 
     def _connect(self):
         ssh = paramiko.SSHClient()
-        # note: we do not deal with unknown hosts and ssh.set_missing_host_key_policy here,
-        # the user shall just make "first contact" to any new host using ssh or sftp cli command
-        # and interactively verify remote host fingerprints.
-        ssh.load_system_host_keys()  # this is documented to load the USER's known_hosts file
+        self.client = ssh.open_sftp()
+        ssh.load_system_host_keys()
         host_config = self._get_host_config()
         ssh.connect(
             hostname=host_config["hostname"],
-            username=host_config.get("user"),  # if None, paramiko will use current user
+            username=host_config.get("user"),
             port=host_config["port"],
-            key_filename=host_config.get("identityfile"),  # list of keys, ~ is already expanded
+            key_filename=host_config.get("identityfile"),
             allow_agent=True,
         )
-        self.client = ssh.open_sftp()
 
     def _disconnect(self):
         self.client.close()
