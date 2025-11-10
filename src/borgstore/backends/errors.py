@@ -3,7 +3,7 @@ Generic exception classes used by all backends.
 """
 
 
-class BackendError(Exception):
+class BackendError(BaseException):
     """Base class for exceptions in this module."""
 
 
