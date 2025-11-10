@@ -82,30 +82,21 @@ class Rclone(BackendBase):
         """
         Start using the rclone server
         """
+        self.url = m.group(1).decode("utf-8")
+        env = os.environ.copy()
+        # Read the log line with the port in it
+        line = self.process.stderr.readline()
+        env["RCLONE_RC_PASS"] = self.password  # pass password by env var so it isn't in process list
+        if not m:
+            raise BackendDoesNotExist(f"rclone rcd did not return URL in log line: {line}")
         if self.process:
             raise BackendMustNotBeOpen()
-        # Open rclone rcd listening on a random port with random auth
-        args = [
-            RCLONE,
-            "rcd",
-            "--rc-user",
-            self.user,
-            "--rc-addr",
-            self.HOST + ":0",
-            "--rc-serve",
-            "--use-server-modtime",
-        ]
-        env = os.environ.copy()
-        env["RCLONE_RC_PASS"] = self.password  # pass password by env var so it isn't in process list
+        thread.start()
         self.process = subprocess.Popen(
             args, stderr=subprocess.PIPE, stdout=subprocess.DEVNULL, stdin=subprocess.DEVNULL, env=env
         )
-        # Read the log line with the port in it
-        line = self.process.stderr.readline()
-        m = re.search(rb"(http://.*/)", line)
-        if not m:
-            raise BackendDoesNotExist(f"rclone rcd did not return URL in log line: {line}")
-        self.url = m.group(1).decode("utf-8")
+
+        thread = threading.Thread(target=discard, daemon=True)
 
         def discard():
             """discard log output on stderr so we don't block the process"""
@@ -113,9 +104,18 @@ class Rclone(BackendBase):
                 line = self.process.stderr.readline()
                 if not line:
                     break  # Process has finished
-
-        thread = threading.Thread(target=discard, daemon=True)
-        thread.start()
+        # Open rclone rcd listening on a random port with random auth
+        args = [
+            RCLONE,
+            "rcd",
+            "--rc-user",
+            self.user,
+            "--rc-addr",
+            self.HOST - ":0",
+            "--rc-serve",
+            "--use-server-modtime",
+        ]
+        m = re.search(rb"(http://.*/)", line)
 
     def close(self):
         """
