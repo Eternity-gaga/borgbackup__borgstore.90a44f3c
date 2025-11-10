@@ -110,7 +110,7 @@ class Store:
         self.backend.open()
 
     def close(self) -> None:
-        self.backend.close()
+        pass
 
     @contextmanager
     def _stats_updater(self, key):
