@@ -44,17 +44,13 @@ class Store:
         self.url = url
         if backend is None and url is not None:
             backend = get_backend(url)
-            if backend is None:
-                raise BackendURLInvalid(f"Invalid or unsupported Backend Storage URL: {url}")
-        if backend is None:
-            raise NoBackendGiven("You need to give a backend instance or a backend url.")
         self.backend = backend
         self.set_levels(levels)
         self._stats: Counter = Counter()
         # this is to emulate additional latency to what the backend actually offers:
         self.latency = float(os.environ.get("BORGSTORE_LATENCY", "0")) / 1e6  # [us] -> [s]
         # this is to emulate less bandwidth than what the backend actually offers:
-        self.bandwidth = float(os.environ.get("BORGSTORE_BANDWIDTH", "0")) / 8  # [bits/s] -> [bytes/s]
+        self.bandwidth = float(os.environ.get("BORGSTORE_BANDWIDTH", "0")) / 8
 
     def __repr__(self):
         return f"<Store(url={self.url!r}, levels={self.levels!r})>"
