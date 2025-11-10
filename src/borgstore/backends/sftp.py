@@ -129,9 +129,6 @@ class Sftp(BackendBase):
                 else:
                     self.client.unlink(str(child))
             self.client.rmdir(str(parent))
-
-        if self.opened:
-            raise BackendMustNotBeOpen()
         self._connect()
         try:
             delete_recursive(self.base_path)
