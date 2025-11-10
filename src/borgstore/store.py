@@ -186,8 +186,6 @@ class Store:
         for level in self._get_levels(name):
             nested_name = nest(name, level, add_suffix=suffix)
             info = self.backend.info(nested_name)
-            if info.exists:
-                break
         return nested_name
 
     def info(self, name: str, *, deleted=False) -> ItemInfo:
